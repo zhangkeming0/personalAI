@@ -1,0 +1,42 @@
+# Drop-in GitLab CI pipeline for private/enterprise Skill repositories
+stages:
+  - skill-gate
+
+skill-gate-check:
+  stage: skill-gate
+  image: python:3.12-slim
+  variables:
+    SKILL_VISIBILITY: "private"
+    SKILL_MIN_SCORE: "75"
+  script:
+    - python3 -m pip install --quiet pyyaml==6.0.2 || true
+    - SKILLS_DIR="." && [ -d skills ] && SKILLS_DIR="skills"
+    - python3 tools/skill-gate/skill-gate check-repo "$SKILLS_DIR"
+        --config .skill-gate.json
+        --visibility "$SKILL_VISIBILITY"
+        --min-score "$SKILL_MIN_SCORE"
+        --strict
+        --fail-on-collision
+        --summary-file skill-gate-report.md
+        --sarif-out skill-gate.sarif
+    - |
+      while IFS= read -r tf; do
+        sdir="$(dirname "$(dirname "$tf")")"
+        python3 tools/skill-gate/skill-gate route-eval "$sdir" --repo "$SKILLS_DIR" --min-f1 0.85
+      done < <(find "$SKILLS_DIR" -path "*/evals/triggers.json" -not -path "*/.git/*" | sort)
+  artifacts:
+    when: always
+    paths:
+      - skill-gate-report.md
+      - skill-gate.sarif
+    expire_in: 14 days
+  rules:
+    - changes:
+        - "skills/**"
+        - "tools/skill-gate/**"
+        - "**/SKILL.md"
+        - "**/references/**"
+        - "**/scripts/**"
+        - "**/tests/**"
+        - "**/evals/**"
+        - ".skill-gate.json"

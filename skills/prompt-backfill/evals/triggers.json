@@ -1,0 +1,38 @@
+{
+  "should_trigger": [
+    "帮我做一次架构决策和方案设计：把单线程模块改成异步任务队列可行吗？",
+    "技术选型纠结中，存储分发该用 GitHub 还是中心化 Hub？",
+    "代码分析和重构建议：这个核心模块历史遗留很重，接手成本高怎么简化？",
+    "最近性能排障发现接口耗时翻倍，帮我分析优化方案和瓶颈。",
+    "做一次故障复盘：最近三个月同类回归 Bug 反复返工，怎么找根因沉淀流程？",
+    "帮我分析一个职业决策：我该深耕底层引擎还是转做平台架构？",
+    "流程优化需求：想把每周手动整理的日志做成自动化脚本，方案怎么设计？",
+    "Help me design the caching architecture and evaluate 2nd-order effects on maintenance.",
+    "Architecture decision: should we refactor this legacy C++ module or wrap it?",
+    "Performance optimization plan: our build latency regressed after recent PRs.",
+    "Postmortem analysis: we keep seeing recurring regressions in the parser module.",
+    "Code review and refactoring: evaluate cognitive debt for a new engineer onboarding.",
+    "Career decision: compare staying in deep core engineering vs moving to tooling.",
+    "Debugging root cause: symptoms keep reappearing after patching the surface bug.",
+    "帮我做一次对抗式审查，找找我现在这个技术方案的反例和失效边界。",
+    "Design review: validate whether our problem definition is confusing symptoms with root cause."
+  ],
+  "should_not_trigger": [
+    "现在几点了？",
+    "帮我查一下当前目录的 git status",
+    "读取 package.json 文件内容",
+    "What is the current time?",
+    "Show me the file path of python3",
+    "Print raw file contents of README.md",
+    "Check git status and current branch name",
+    "Python 的版本号是多少？",
+    "把第 12 行的 typo 直接改掉，不要展开分析",
+    "直接执行 ls -la 查看目录列表",
+    "List all .md files in this folder",
+    "What is the exact line count of main.py?",
+    "查看端口 8080 是否被占用",
+    "Format this JSON string without commentary",
+    "Rename foo.txt to bar.txt directly",
+    "Query the current disk usage with df -h"
+  ]
+}

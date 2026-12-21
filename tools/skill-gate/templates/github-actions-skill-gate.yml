@@ -1,0 +1,111 @@
+name: Skill Gate CI
+
+on:
+  pull_request:
+    paths:
+      - "skills/**"
+      - "tools/skill-gate/**"
+      - "**/SKILL.md"
+      - "**/references/**"
+      - "**/scripts/**"
+      - "**/tests/**"
+      - "**/evals/**"
+      - ".skill-gate.json"
+      - ".github/workflows/skill-gate.yml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      visibility:
+        description: "Visibility mode (public enforces strict NDA/path blocking)"
+        default: "public"
+        type: choice
+        options: [public, private]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  tier1-and-tier2-gate:
+    name: Skill Gate (Unit Tests + Tier 1 Static/Security + Tier 2 Collision & Routing + Tier 3 Replay)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned optional PyYAML (skill-gate also runs stdlib-only)
+        run: pip install --quiet pyyaml==6.0.2
+
+      - name: Run skill-gate Unit Tests (if vendored)
+        run: |
+          if [ -d tools/skill-gate/tests ]; then
+            python3 -m unittest discover -s tools/skill-gate/tests -v
+          fi
+
+      - name: Run Helper Script Unit Tests
+        run: |
+          set -euo pipefail
+          while IFS= read -r d; do
+            python3 -m unittest discover -s "$d" -v
+          done < <(find . -path "*/tests" -type d -not -path "*/.git/*" -not -path "./tools/skill-gate/*" | sort)
+
+      - name: Run skill-gate check-repo (Tier 1 + Tier 2 Collisions + SARIF)
+        env:
+          VISIBILITY: ${{ github.event.inputs.visibility || (github.event.repository.visibility == 'private' && 'private' || 'public') }}
+        run: |
+          SKILLS_DIR="."
+          [ -d skills ] && SKILLS_DIR="skills"
+          python3 tools/skill-gate/skill-gate check-repo "$SKILLS_DIR" \
+            --config .skill-gate.json \
+            --visibility "$VISIBILITY" \
+            --min-score 75 \
+            --strict \
+            --fail-on-collision \
+            --github-annotations \
+            --summary-file "$GITHUB_STEP_SUMMARY" \
+            --sarif-out skill-gate.sarif
+
+      - name: Upload SARIF Artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: skill-gate-sarif
+          path: skill-gate.sarif
+          if-no-files-found: ignore
+
+      - name: Upload SARIF to GitHub Code Scanning (Public Repos Only)
+        if: always() && github.event.repository.visibility == 'public'
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: skill-gate.sarif
+
+      - name: Run Tier 2 Offline Route-Eval for Skills with triggers.json
+        run: |
+          set -euo pipefail
+          SKILLS_DIR="."
+          [ -d skills ] && SKILLS_DIR="skills"
+          while IFS= read -r tf; do
+            sdir="$(dirname "$(dirname "$tf")")"
+            echo "=== Route-eval: $sdir ==="
+            python3 tools/skill-gate/skill-gate route-eval "$sdir" --repo "$SKILLS_DIR" --min-f1 0.85
+          done < <(find "$SKILLS_DIR" -path "*/evals/triggers.json" -not -path "*/.git/*" | sort)
+
+      - name: Run Tier 3 Offline Replay Behavioral Evals (if replay fixtures present)
+        run: |
+          set -euo pipefail
+          SKILLS_DIR="."
+          [ -d skills ] && SKILLS_DIR="skills"
+          while IFS= read -r rf; do
+            sdir="$(dirname "$(dirname "$rf")")"
+            echo "=== Replay Behavioral Eval: $sdir ==="
+            python3 tools/skill-gate/skill-gate eval "$sdir" \
+              --replay "$rf" \
+              --model-id "ci-replay-fixture" \
+              --runs 3 --k 3 \
+              --min-lift 0.10
+          done < <(find "$SKILLS_DIR" -path "*/evals/replay.json" -not -path "*/.git/*" | sort)

@@ -1,0 +1,97 @@
+name: Skill Gate CI
+
+on:
+  pull_request:
+    paths:
+      - "skills/**"
+      - "tools/skill-gate/**"
+      - ".skill-gate.json"
+      - ".github/workflows/skill-gate.yml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      visibility:
+        description: "Visibility gate mode (public blocks local paths & private/NDA denylist)"
+        default: "public"
+        type: choice
+        options: [public, private]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  skill-gate-ci:
+    name: Skill Gate (Self-Test + Tier 1 Static/Security + Tier 2 Routing + Tier 3 Replay)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned optional PyYAML
+        run: pip install --quiet pyyaml==6.0.2
+
+      - name: Run skill-gate Unit Tests
+        run: python3 -m unittest discover -s tools/skill-gate/tests -v
+
+      - name: Run Helper Script Unit Tests in skills/
+        run: |
+          set -euo pipefail
+          while IFS= read -r d; do
+            python3 -m unittest discover -s "$d" -v
+          done < <(find skills -type d -name tests | sort)
+
+      - name: Tier 1 & Tier 2 Collision Gate (check-repo + SARIF)
+        env:
+          VISIBILITY: ${{ github.event.inputs.visibility || (github.event.repository.visibility == 'private' && 'private' || 'public') }}
+        run: |
+          python3 tools/skill-gate/skill-gate check-repo skills \
+            --config .skill-gate.json \
+            --visibility "$VISIBILITY" \
+            --min-score 75 \
+            --strict \
+            --fail-on-collision \
+            --github-annotations \
+            --summary-file "$GITHUB_STEP_SUMMARY" \
+            --sarif-out skill-gate.sarif
+
+      - name: Upload SARIF Artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: skill-gate-sarif
+          path: skill-gate.sarif
+          if-no-files-found: ignore
+
+      - name: Upload SARIF Report to GitHub Code Scanning (Public Repos Only)
+        if: always() && github.event.repository.visibility == 'public'
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: skill-gate.sarif
+
+      - name: Tier 2 Bilingual Trigger Routing Gate (route-eval)
+        run: |
+          set -euo pipefail
+          while IFS= read -r tf; do
+            sdir="$(dirname "$(dirname "$tf")")"
+            echo "=== Tier 2 route-eval: $sdir ==="
+            python3 tools/skill-gate/skill-gate route-eval "$sdir" --repo skills --min-f1 0.85
+          done < <(find skills -path "*/evals/triggers.json" | sort)
+
+      - name: Tier 3 Behavioral Replay Gate (eval --replay)
+        run: |
+          set -euo pipefail
+          while IFS= read -r rf; do
+            sdir="$(dirname "$(dirname "$rf")")"
+            echo "=== Tier 3 replay eval: $sdir ==="
+            python3 tools/skill-gate/skill-gate eval "$sdir" \
+              --replay "$rf" \
+              --model-id "ci-replay-fixture" \
+              --runs 3 --k 3 \
+              --min-lift 0.10
+          done < <(find skills -path "*/evals/replay.json" | sort)

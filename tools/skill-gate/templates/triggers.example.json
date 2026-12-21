@@ -1,0 +1,16 @@
+{
+  "should_trigger": [
+    "帮我分析一下这个缓存架构重构方案，有没有潜在的二阶影响？",
+    "最近仿真器回归总是在同几个模块反复返工，怎么从根因上解决？",
+    "We need to decide between rewriting the solver in Rust vs optimizing the C++ matrix layout.",
+    "请做一次技术选型评估：用 GitHub 还是 SkillHub 作为技能分发源？",
+    "This service latency doubled after the last release; help me diagnose and plan optimization."
+  ],
+  "should_not_trigger": [
+    "现在几点了？",
+    "查看当前目录的 git status",
+    "Print the contents of package.json",
+    "把第 12 行的 typo 直接改掉，不要展开分析",
+    "What is the absolute path of python3?"
+  ]
+}

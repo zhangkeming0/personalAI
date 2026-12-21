@@ -1,0 +1,15 @@
+{
+  "min_score": 75.0,
+  "max_body_lines": 500,
+  "warn_body_lines": 350,
+  "max_body_tokens": 5000,
+  "max_desc_chars": 1024,
+  "min_desc_chars": 60,
+  "weights": {
+    "correctness": 0.35,
+    "discoverability": 0.25,
+    "reliability": 0.25,
+    "efficiency": 0.15
+  },
+  "privacy_denylist": []
+}

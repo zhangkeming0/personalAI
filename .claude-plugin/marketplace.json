@@ -1,0 +1,22 @@
+{
+  "name": "personalAI",
+  "owner": {
+    "name": "zhangkeming0",
+    "url": "https://github.com/zhangkeming0/personalAI"
+  },
+  "metadata": {
+    "description": "Personal AI Agent Skills, Plugins & standalone skill-gate verification toolkit (agentskills.io compliant).",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "personal-core-skills",
+      "description": "Curated, gate-verified reasoning and engineering workflow skills.",
+      "version": "1.0.0",
+      "source": "./",
+      "skills": [
+        "./skills/prompt-backfill"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Local Git pre-commit gate powered by repo-bundled tools/skill-gate.
+# Validates the STAGED index snapshot (never dirty worktree files).
+# Enable once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+VISIBILITY="${SKILL_GATE_VISIBILITY:-public}"
+MIN_SCORE="${SKILL_GATE_MIN_SCORE:-75}"
+MIN_F1="${SKILL_GATE_MIN_F1:-0.85}"
+MIN_LIFT="${SKILL_GATE_MIN_LIFT:-0.10}"
+
+STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACMR)"
+if [[ -z "$STAGED_FILES" ]]; then
+  exit 0
+fi
+
+# Export exact staged index snapshot into a temporary directory
+STAGE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/skill-gate-stage.XXXXXX")"
+trap 'rm -rf "$STAGE_DIR"' EXIT
+git checkout-index --all --force --prefix="${STAGE_DIR}/"
+
+# Copy optional gitignored local privacy denylist if present
+if [[ -f "${REPO_ROOT}/skill-gate.local.json" ]]; then
+  cp "${REPO_ROOT}/skill-gate.local.json" "${STAGE_DIR}/skill-gate.local.json"
+fi
+
+SKILL_GATE_BIN="${SKILL_GATE_BIN:-${STAGE_DIR}/tools/skill-gate/skill-gate}"
+if [[ ! -x "$SKILL_GATE_BIN" ]]; then
+  SKILL_GATE_BIN="${REPO_ROOT}/tools/skill-gate/skill-gate"
+fi
+if [[ ! -x "$SKILL_GATE_BIN" ]]; then
+  echo "[skill-gate] ERROR: executable not found at $SKILL_GATE_BIN" >&2
+  exit 1
+fi
+
+CONFIG_FILE="${STAGE_DIR}/.skill-gate.json"
+if [[ ! -f "$CONFIG_FILE" ]]; then
+  CONFIG_FILE="${REPO_ROOT}/.skill-gate.json"
+fi
+
+# Run skill-gate self-tests if tools/skill-gate changed
+if echo "$STAGED_FILES" | grep -q '^tools/skill-gate/'; then
+  echo "[skill-gate] Running staged skill-gate unit tests..."
+  python3 -m unittest discover -s "${STAGE_DIR}/tools/skill-gate/tests" -q
+fi
+
+# Detect modified skill directories under skills/
+SKILL_DIRS=()
+while IFS= read -r f; do
+  if [[ "$f" == skills/* ]]; then
+    dir="$(dirname "$f")"
+    while [[ "$dir" != "." && "$dir" != "/" && "$dir" != "skills" ]]; do
+      if [[ -f "${STAGE_DIR}/${dir}/SKILL.md" ]]; then
+        SKILL_DIRS+=("$dir")
+        break
+      fi
+      dir="$(dirname "$dir")"
+    done
+  fi
+done <<< "$STAGED_FILES"
+
+if [[ ${#SKILL_DIRS[@]} -eq 0 ]]; then
+  exit 0
+fi
+
+UNIQUE_DIRS=()
+while IFS= read -r d; do
+  [[ -n "$d" ]] && UNIQUE_DIRS+=("$d")
+done < <(printf "%s\n" "${SKILL_DIRS[@]}" | sort -u)
+
+FAILED=0
+
+# Tier 1 + Tier 2 repo-wide collision gate on staged skills/
+if [[ -d "${STAGE_DIR}/skills" ]]; then
+  echo "[skill-gate] Tier 1 & collision check-repo on staged skills/ (visibility=${VISIBILITY}, min_score=${MIN_SCORE})"
+  if ! "$SKILL_GATE_BIN" check-repo "${STAGE_DIR}/skills" \
+    --config "$CONFIG_FILE" \
+    --visibility "$VISIBILITY" \
+    --min-score "$MIN_SCORE" \
+    --strict \
+    --fail-on-collision; then
+    FAILED=1
+  fi
+fi
+
+for sdir in "${UNIQUE_DIRS[@]}"; do
+  abs_sdir="${STAGE_DIR}/${sdir}"
+  if [[ -d "${abs_sdir}/tests" ]]; then
+    echo "[skill-gate] Running skill unit tests: ${sdir}/tests"
+    if ! env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_PREFIX \
+      python3 -m unittest discover -s "${abs_sdir}/tests" -q; then
+      FAILED=1
+    fi
+  fi
+  if [[ -f "${abs_sdir}/evals/triggers.json" ]]; then
+    echo "[skill-gate] Tier 2 route-eval: ${sdir} (min_f1=${MIN_F1})"
+    if ! "$SKILL_GATE_BIN" route-eval "$abs_sdir" --repo "${STAGE_DIR}/skills" --min-f1 "$MIN_F1"; then
+      FAILED=1
+    fi
+  fi
+  if [[ -f "${abs_sdir}/evals/evals.json" && -f "${abs_sdir}/evals/replay.json" ]]; then
+    echo "[skill-gate] Tier 3 replay eval: ${sdir} (runs=3, k=3, min_lift=${MIN_LIFT})"
+    if ! "$SKILL_GATE_BIN" eval "$abs_sdir" --replay "${abs_sdir}/evals/replay.json" --runs 3 --k 3 --min-lift "$MIN_LIFT"; then
+      FAILED=1
+    fi
+  fi
+done
+
+if [[ $FAILED -ne 0 ]]; then
+  echo "[skill-gate] Commit BLOCKED. Fix findings above before committing." >&2
+  exit 1
+fi
+echo "[skill-gate] All staged skills passed local gate."
