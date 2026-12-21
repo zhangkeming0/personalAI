@@ -147,6 +147,35 @@ class TestSkillGate(unittest.TestCase):
             self.assertEqual(len(collisions), 1)
             self.assertGreaterEqual(collisions[0]["similarity"], 0.9)
 
+    def test_routing_honors_explicit_name_and_query_negation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reporter = self._make_good_skill(root, name="report-card")
+            self._make_good_skill(root, name="decision-advisor")
+            triggers = reporter / "evals" / "triggers.json"
+            triggers.write_text(
+                json.dumps(
+                    {
+                        "should_trigger": [
+                            "用 report-card 汇总改动文件、测试通过情况、遗留风险和待拍板决策。",
+                            "帮我做缓存架构设计和性能排障，再给结论。",
+                        ],
+                        "should_not_trigger": [
+                            "把第 18 行的拼写错误直接修掉，不要展开汇报。",
+                            "不要用 report-card 汇报，只改这一行。",
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            res = evaluate_triggers(reporter, repo_root=root, min_f1=0.85)
+            names = [f["query"] for f in res["failures"]]
+            self.assertNotIn("把第 18 行的拼写错误直接修掉，不要展开汇报。", names)
+            self.assertNotIn("不要用 report-card 汇报，只改这一行。", names)
+            self.assertTrue(res["passed"], msg=res["failures"])
+
     def test_behavioral_replay_skill_lift_and_pass_pow_k(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -295,6 +324,32 @@ class TestSkillGate(unittest.TestCase):
             (sdir / "scripts" / "check_output.py").unlink()
             rep = evaluate_skill_static(sdir, visibility="public")
             self.assertIn("REF001", {f.rule_id for f in rep.findings})
+
+    def test_strict_gate_keeps_exit_code_and_summary_consistent(self) -> None:
+        from skill_gate.cli import main as cli_main
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sdir = self._make_good_skill(root)
+            (sdir / "evals" / "triggers.json").unlink()
+            (sdir / "evals" / "evals.json").unlink()
+            (sdir / "references" / "orphan.md").write_text("orphan\n", encoding="utf-8")
+            summary = root / "summary.md"
+
+            rc_lenient = cli_main(["check-repo", tmp, "--visibility", "public"])
+            self.assertEqual(rc_lenient, 0, "WARN-only findings must not fail a non-strict run")
+
+            rc_strict = cli_main(
+                ["check-repo", tmp, "--visibility", "public", "--strict", "--summary-file", str(summary)]
+            )
+            self.assertEqual(rc_strict, 1, "--strict must fail on WARN findings")
+            text = summary.read_text(encoding="utf-8")
+            self.assertIn("**Failed:** 1", text)
+            self.assertIn("Strict mode", text)
+            self.assertNotIn("`demo-skill` | **PASS**", text)
+
+            rc_check = cli_main(["check", str(sdir), "--visibility", "public", "--strict"])
+            self.assertEqual(rc_check, 1, "check --strict must match the FAIL it prints")
 
 
 if __name__ == "__main__":

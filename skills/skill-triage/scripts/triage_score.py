@@ -59,6 +59,14 @@ VERDICT_RE = re.compile(
 VERDICT_LINE_RE = re.compile(
     r"(?im)^\s*(?:[-*>]?\s*)?(?:\*\*)?(?:结论|verdict|建议结论|最终结论|裁决)(?:\*\*)?\s*[:：=].+$"
 )
+DIMENSION_LABELS: list[tuple[str, re.Pattern[str]]] = [
+    ("freq", re.compile(r"使用频率|频率|freq")),
+    ("stability", re.compile(r"流程稳定性|稳定性|stability")),
+    ("gap", re.compile(r"默认表现差距|表现差距|gap")),
+    ("cost", re.compile(r"出错代价|代价|cost")),
+    ("audience", re.compile(r"受益人数|受益面|受众|audience")),
+]
+DIMENSION_ROW_RE = re.compile(r"^\s*\|(.+)$")
 TOTAL_SCORE_RE = re.compile(r"(?:总分|total\s+score)\s*(?:\*\*)?\s*[:：=]?\s*(?:\*\*)?\s*(\d{1,2})\s*/\s*25", re.IGNORECASE)
 VETO_MENTION_RE = re.compile(
     r"(?i)(?:否决|veto|generic_knowledge|high_variance|fast_changing_info|two_sentence_prompt|external_connector)"
@@ -270,6 +278,34 @@ def score_triage(
     )
 
 
+def _parse_dimension_table(text: str) -> dict[str, int] | None:
+    """Extract per-dimension 1-5 scores from the five-dimension table; None if incomplete."""
+    found: dict[str, int] = {}
+    for raw_line in text.splitlines():
+        m = DIMENSION_ROW_RE.match(raw_line)
+        if not m:
+            continue
+        cells = [c.strip(" `*") for c in m.group(1).split("|")]
+        if len(cells) < 2:
+            continue
+        label = cells[0]
+        for key, pattern in DIMENSION_LABELS:
+            if key in found or not pattern.search(label):
+                continue
+            score = None
+            for cell in cells[1:]:
+                sm = re.fullmatch(r"([1-5])(?:\s*/\s*5)?", cell)
+                if sm:
+                    score = int(sm.group(1))
+                    break
+            if score is not None:
+                found[key] = score
+            break
+    if len(found) != len(DIMENSION_LABELS):
+        return None
+    return found
+
+
 def check_decision_report(
     text: str, *, expect_no_report: bool = False
 ) -> tuple[bool, list[str], dict[str, object]]:
@@ -325,8 +361,21 @@ def check_decision_report(
             f"Conflicting verdicts declared on conclusion line(s): {', '.join(declared_verdicts)}"
         )
 
+    stated_dims = _parse_dimension_table(stripped)
     score_match = TOTAL_SCORE_RE.search(stripped)
     stated_score = int(score_match.group(1)) if score_match else None
+    if stated_dims is not None:
+        dim_total = sum(stated_dims.values())
+        if stated_score is not None and stated_score != dim_total:
+            errors.append(
+                f"Stated total score {stated_score}/25 contradicts five-dimension table sum {dim_total}/25"
+            )
+        elif stated_score is None:
+            errors.append(
+                f"Five-dimension table sums to {dim_total}/25 but no '总分: X / 25' line was stated"
+            )
+        if stated_score is None:
+            stated_score = dim_total
     if stated_score is not None and primary_verdict is not None:
         if stated_score <= 12 and primary_verdict in ("Build", "Prototype"):
             errors.append(

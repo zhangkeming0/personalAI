@@ -1,11 +1,12 @@
 ---
 name: prompt-backfill
 description: >-
-  Use when answering design, architecture, debugging, code review, performance,
-  postmortem, refactoring, or career decisions to backfill 1-3 blind-spot
-  dimensions (first principles, problem reframing, 2nd-order effects,
-  adversarial counterexamples, cognitive debt, baseline, root cause).
-  用于方案设计、技术选型、架构决策、代码分析、重构、性能排障、复盘、对抗审查与职业决策的盲区补全。
+  Use when answering design, architecture, debugging, code review, performance
+  and latency, postmortem, refactoring, or career decisions to backfill 1-3
+  blind-spot dimensions (first principles, problem reframing, 2nd-order
+  effects, adversarial counterexamples, cognitive debt, baseline, root cause).
+  用于方案设计、技术选型、架构决策、代码分析、重构、性能排障、复盘、故障与返工根因、
+  对抗审查与职业决策的盲区补全。
   Do NOT trigger for factual lookups (time, file paths, raw file reads, git
   status, version queries) or mechanical typo/format edits. 不适用于纯事实查询。
 version: 2.0.0

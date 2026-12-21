@@ -53,7 +53,7 @@ VERIFICATION_LINE_RE = re.compile(
     r"(?i)^\s*(?:[-*•>]\s*)*(?:\*\*)?(?:验证|验收|测试|单测|单元测试|集成测试|回归(?:测试)?|检查|构建|迁移|"
     r"verify|verification|tests?|checks?|build|lint|ci|suite)\b"
 )
-ARROW_RESULT_RE = re.compile(r"(?:→|->|=>)\s*(.+)$")
+ARROW_RESULT_RE = re.compile(r"(?:→|->|=>)\s*([^·|｜；;，,]+?)\s*$")
 EXPLICIT_FAILURE_COUNT_OR_STATUS_RE = re.compile(
     r"(?i)(?:\b(?:本轮|当前)\s*(?:FAIL|FAILED|SKIPPED|BLOCKED)\b|"
     r"(?:FAIL|FAILED|SKIPPED|BLOCKED)\s*[:：]?\s*[1-9]\d*(?:\s*(?:/\d+|项|个|条|cases?))?|"
@@ -75,15 +75,30 @@ FAILURE_TOKEN_RE = re.compile(
     re.IGNORECASE,
 )
 BENIGN_ZERO_FAILURE_RE = re.compile(
-    r"(?:\b0\s+(?:fail(?:ed|ures?)?|errors?|skipped|warnings?)\b|零失败|无失败|未失败)",
+    r"(?:\b0\s*(?:个|项|条)?\s*(?:fail(?:ed|ures?)?|errors?|skipped|warnings?|失败|跳过|告警)\b"
+    r"|失败率\s*(?:为)?\s*0(?:\.0+)?\s*%"
+    r"|零失败|无失败|未失败)",
     re.IGNORECASE,
+)
+ABSENCE_CLAIM_RE = re.compile(
+    r"(?:不存在|没有|无|均无|不含|未发现|并未发现|未使用|未触发|未命中|不涉及|不包含|无需)"
+    r"[^，。；,;\n]{0,12}"
+    r"(?:未验证|未执行|FAIL|FAILED|SKIPPED|BLOCKED)"
+)
+UNVERIFIED_TOKEN_RE = re.compile(r"(?i)(?:未验证|未执行|\b(?:FAIL|FAILED|SKIPPED|BLOCKED)\b)")
+NOUN_MODIFIER_TOKEN_RE = re.compile(
+    r"(?i)(?:FAIL|FAILED|SKIPPED|BLOCKED|失败)\s*"
+    r"(?:返回码|返回|分支|重试|策略|路径|代码|逻辑|处理|场景|用例|测试|case|path|code|branch|handler|retry|policy)"
 )
 CLAUSE_SPLIT_RE = re.compile(r"[；;。\n]")
 BACKTICK_PATH_RE = re.compile(r"`([A-Za-z0-9_./-]+\.[A-Za-z0-9]{1,10})(?::\d+(?:-\d+)?)?`")
 
 
+KPI_SEPARATORS = ("|", "│", "｜", "·", "•", "，", ",", "；", ";", "、")
+
+
 def split_kpi_items(raw: str) -> List[str]:
-    """Split KPI metrics line on '|' / '│' while respecting inline backticks and '\\|' escapes."""
+    """Split a KPI line on every separator the renderers honor, respecting inline code and '\\|'."""
     items: List[str] = []
     cur: List[str] = []
     in_code = False
@@ -91,7 +106,7 @@ def split_kpi_items(raw: str) -> List[str]:
     n = len(raw)
     while i < n:
         ch = raw[i]
-        if ch == "\\" and not in_code and i + 1 < n and raw[i + 1] in ("|", "│"):
+        if ch == "\\" and not in_code and i + 1 < n and raw[i + 1] in KPI_SEPARATORS:
             cur.append(raw[i + 1])
             i += 2
             continue
@@ -100,7 +115,11 @@ def split_kpi_items(raw: str) -> List[str]:
             cur.append(ch)
             i += 1
             continue
-        if ch in ("|", "│") and not in_code:
+        if ch in KPI_SEPARATORS and not in_code:
+            if ch == "," and i + 1 < n and not raw[i + 1].isspace():
+                cur.append(ch)
+                i += 1
+                continue
             part = "".join(cur).strip()
             if part:
                 items.append(part)
@@ -113,6 +132,15 @@ def split_kpi_items(raw: str) -> List[str]:
     if tail:
         items.append(tail)
     return items
+
+
+def split_kpi_for_render(raw: str, limit: int = 4) -> List[str]:
+    """Split then keep at most `limit` items, folding the overflow into the last slot so nothing is dropped."""
+    items = split_kpi_items(raw)
+    if len(items) <= limit:
+        return items
+    head = items[: limit - 1]
+    return head + [" · ".join(items[limit - 1 :])]
 
 
 def _split_table_cells(line: str) -> List[str]:
@@ -244,6 +272,10 @@ def _find_done_contradictions(plain: str) -> Tuple[Optional[str], List[str]]:
             # Hard-fail: verification/check line reporting failure/unverified/skipped
             if is_verify_line and FAILURE_TOKEN_RE.search(cl):
                 return line[:120], prose_warnings
+            # Hard-fail: an outstanding unverified/skipped item stated as fact, not negated
+            if UNVERIFIED_TOKEN_RE.search(cl) and not ABSENCE_CLAIM_RE.search(cl):
+                if not NOUN_MODIFIER_TOKEN_RE.search(cl):
+                    return line[:120], prose_warnings
             # Otherwise: plain prose mention -> record warning, continue scanning remaining clauses
             has_prose_warn = True
         if has_prose_warn:

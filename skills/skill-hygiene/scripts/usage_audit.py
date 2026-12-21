@@ -551,6 +551,12 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, json.JSONDecodeError) as exc:
                 print(f"ERROR: Failed to read JSON input: {exc}", file=sys.stderr)
                 return 2
+            now_chk: datetime | None = None
+            if args.now is not None:
+                now_chk = parse_iso_timestamp(args.now)
+                if now_chk is None:
+                    print(f"ERROR: invalid --now ISO-8601 timestamp: {args.now}", file=sys.stderr)
+                    return 2
             expected_summary = audit_catalog(
                 gate_data,
                 usage_data_chk,
@@ -559,6 +565,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_lines=args.max_lines,
                 max_tokens=args.max_tokens,
                 min_eval_uses=args.min_eval_uses,
+                now=now_chk,
             )["summary"]
         ok, errors = check_report_text(
             report_text,

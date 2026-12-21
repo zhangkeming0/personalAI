@@ -455,6 +455,14 @@ def scaffold_skill(
     ]
 
     try:
+        if force and skill_dir.exists():
+            for stale in sorted(skill_dir.rglob("*"), reverse=True):
+                if stale.is_symlink():
+                    raise ValueError(f"Refusing to wipe symlink inside existing skill dir: {stale}")
+                if stale.is_file():
+                    stale.unlink()
+                elif stale.is_dir():
+                    stale.rmdir()
         _ensure_safe_dir(skill_dir, output_dir)
         for rel_path, _, _ in files_to_write:
             target = skill_dir / rel_path

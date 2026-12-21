@@ -24,7 +24,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from validate_report import split_kpi_items  # noqa: E402
+from validate_report import split_kpi_for_render  # noqa: E402
 
 STATUS_RE = re.compile(r"^\s{0,3}#{1,3}\s+\[(DONE|PARTIAL|BLOCKED|NEEDS_DECISION)\]\s+(.+)$")
 SECTION_BANNER_RE = re.compile(r"^\s*[━─═]{2,}\s+`?([^`━─═]+?)`?\s+[━─═]{2,}\s*$")
@@ -98,6 +98,24 @@ def wrap_display(text: str, max_w: int) -> List[str]:
     return out
 
 
+def fit_display(txt: str, w: int, right: bool = False) -> str:
+    """Truncate to width w with an ellipsis, then pad; CJK-aware and never exceeds w."""
+    if w <= 0:
+        return ""
+    if display_width(txt) > w:
+        budget = w - 1 if w >= 2 else w
+        acc = ""
+        aw = 0
+        for ch in txt:
+            cw = 0 if unicodedata.combining(ch) else (2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1)
+            if aw + cw > budget:
+                break
+            acc += ch
+            aw += cw
+        txt = acc + ("…" if w >= 2 else "")
+    return pad_left(txt, w) if right else pad_right(txt, w)
+
+
 def _strip_md_inline(text: str) -> str:
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 (\2)", text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
@@ -156,17 +174,22 @@ def _paint(color: str, text: str, use_color: bool) -> str:
 def _render_card(title: str, body_lines: List[str], color: str, max_width: int, use_color: bool) -> List[str]:
     """Render a full-bordered rounded Unicode Card sized naturally to its content."""
     clean_lines = [_strip_md_inline(b) for b in body_lines if b.strip()]
-    max_inner = max(24, min(max_width - 4, 84))
-    safe_title = wrap_display(title, max(12, max_inner - 4))[0]
+    max_inner = max(4, min(max_width - 4, 84))
+    safe_title = _strip_md_inline(title)
     wrapped: List[str] = []
     for ln in clean_lines:
         wrapped.extend(wrap_display(ln, max_inner))
     if not wrapped:
         wrapped = [""]
-    inner_w = max([display_width(safe_title) + 2] + [display_width(ln) for ln in wrapped])
+    inner_w = max([min(display_width(safe_title) + 2, max_inner)] + [display_width(ln) for ln in wrapped])
     inner_w = min(inner_w, max_inner)
 
-    top_bar_len = max(1, inner_w - display_width(safe_title) - 1)
+    title_budget = max(0, inner_w - 2)
+    title_w = display_width(safe_title)
+    if title_w > title_budget:
+        safe_title = fit_display(safe_title, title_budget).rstrip()
+        title_w = display_width(safe_title)
+    top_bar_len = max(0, inner_w - title_w - 1)
     top = f"╭─ {safe_title} {'─' * top_bar_len}╮"
     bot = f"╰{'─' * (inner_w + 2)}╯"
 
@@ -197,25 +220,21 @@ def _render_table(headers: List[str], rows: List[List[str]], max_width: int, use
         for ci, cell in enumerate(r):
             widths[ci] = max(widths[ci], display_width(cell))
 
-    # Shrink widest column gracefully only if total exceeds terminal width
+    # Shrink widest column until it fits; floor at 1 so narrow terminals never overflow
     total_w = sum(widths) + 3 * ncols + 1
-    while total_w > max_width and max(widths) > 12:
+    while total_w > max_width and max(widths) > 1:
         widest = widths.index(max(widths))
         widths[widest] -= 1
         total_w = sum(widths) + 3 * ncols + 1
+    while total_w > max_width and ncols > 1:
+        ncols -= 1
+        widths = widths[:ncols]
+        clean_h = clean_h[:ncols]
+        clean_r = [r[:ncols] for r in clean_r]
+        num_cols = {c for c in num_cols if c < ncols}
+        total_w = sum(widths) + 3 * ncols + 1
 
-    def _fit(txt: str, w: int, right: bool = False) -> str:
-        if display_width(txt) > w:
-            acc = ""
-            aw = 0
-            for ch in txt:
-                cw = 0 if unicodedata.combining(ch) else (2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1)
-                if aw + cw > max(1, w - 1):
-                    break
-                acc += ch
-                aw += cw
-            txt = acc + "…"
-        return pad_left(txt, w) if right else pad_right(txt, w)
+    _fit = fit_display
 
     def _color_status(cell: str, padded: str) -> str:
         u = cell.strip().upper()
@@ -317,7 +336,9 @@ def render_markdown_to_terminal(md: str, *, width: int = 88, use_color: bool = T
             st, title = sm.group(1), sm.group(2).strip()
             bg = {"DONE": BG_GOOD, "PARTIAL": BG_WARN, "BLOCKED": BG_BAD, "NEEDS_DECISION": BG_PURPLE}.get(st, BG_GOOD)
             badge = _paint(bg + BOLD, f" {st} ", use_color)
-            out.append(f"{badge}  {_paint(FG_TEXT + BOLD, _strip_md_inline(title), use_color)}")
+            title_budget = max(1, width - display_width(st) - 4)
+            title_txt = fit_display(_strip_md_inline(title), title_budget).rstrip()
+            out.append(f"{badge}  {_paint(FG_TEXT + BOLD, title_txt, use_color)}")
             out.append("")
             i += 1
             continue
@@ -325,7 +346,7 @@ def render_markdown_to_terminal(md: str, *, width: int = 88, use_color: bool = T
         # Metrics strip -> compact fit-width horizontal table
         mm = METRICS_RE.match(line)
         if mm:
-            parts = split_kpi_items(mm.group(1))[:4]
+            parts = split_kpi_for_render(mm.group(1))
             if parts:
                 hdrs, vals = [], []
                 for p in parts:

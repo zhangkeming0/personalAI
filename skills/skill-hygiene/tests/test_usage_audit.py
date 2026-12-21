@@ -282,6 +282,39 @@ class TestUsageAudit(unittest.TestCase):
         )
         self.assertEqual(proc_nontarget.returncode, 0, proc_nontarget.stderr)
 
+    def test_check_report_reuses_now_for_expected_counts(self) -> None:
+        stamp = "2026-12-18T00:00:00+00:00"
+        stale_usage = {"zombie-skill": {"use_count": 0, "last_used_at": "2026-01-01T00:00:00+00:00"}}
+        gate = {
+            "reports": [make_report("zombie-skill"), make_report("bloated-skill", body_lines=540, est_body_tokens=5100)],
+            "collisions": [],
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            gate_path = tmp / "gate.json"
+            usage_path = tmp / "usage.json"
+            gate_path.write_text(json.dumps(gate), encoding="utf-8")
+            usage_path.write_text(json.dumps(stale_usage), encoding="utf-8")
+
+            produced = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_PATH),
+                    "--gate-json", str(gate_path), "--usage-file", str(usage_path), "--now", stamp,
+                ],
+                text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(produced.returncode, 0, produced.stderr)
+
+            checked = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_PATH), "--check-report",
+                    "--gate-json", str(gate_path), "--usage-file", str(usage_path), "--now", stamp,
+                ],
+                input=produced.stdout,
+                text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(checked.returncode, 0, checked.stderr)
+
     def test_cli_atomic_output_and_symlink_rejection(self) -> None:
         gate = {"reports": [make_report("demo-skill")], "collisions": []}
         with tempfile.TemporaryDirectory() as tmpdir:

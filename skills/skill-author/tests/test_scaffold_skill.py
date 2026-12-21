@@ -121,6 +121,27 @@ class TestScaffoldSkill(unittest.TestCase):
             self.assertNotEqual(skill_md.read_text(encoding="utf-8"), sentinel)
             self.assertIn("name: idempotent-skill", skill_md.read_text(encoding="utf-8"))
 
+    def test_force_removes_stale_files_before_rewriting(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            first = _run_cli(["residue-skill", "--output-dir", str(out_dir)])
+            self.assertEqual(first.returncode, 0, first.stderr)
+
+            skill_dir = out_dir / "residue-skill"
+            stale_file = skill_dir / "references" / "stale_notes.md"
+            stale_file.write_text("STALE_NOTE", encoding="utf-8")
+            stale_dir = skill_dir / "legacy"
+            stale_dir.mkdir()
+            (stale_dir / "old.txt").write_text("OLD", encoding="utf-8")
+
+            second = _run_cli(["residue-skill", "--output-dir", str(out_dir), "--force"])
+            self.assertEqual(second.returncode, 0, second.stderr)
+            self.assertFalse(stale_file.exists())
+            self.assertFalse(stale_dir.exists())
+
+            verified = _run_cli(["--verify-bundle", str(skill_dir)])
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+
     def test_symlink_guard_rejects_symlink_target(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
