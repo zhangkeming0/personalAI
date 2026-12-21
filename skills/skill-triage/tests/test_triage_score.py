@@ -224,6 +224,35 @@ class TestTriageScore(unittest.TestCase):
         ok6, _, _ = triage_score.check_decision_report(score_mismatch)
         self.assertFalse(ok6)
 
+    def test_check_report_recomputes_five_dimensions(self) -> None:
+        consistent = (
+            VALID_DECISION_REPORT
+            .replace("**总分**：20 / 25", "**总分**：20 / 25")
+            .replace("## 2. 建设必要性", (
+                "## 五维得分与否决信号\n\n"
+                "| 维度 | 得分 (1-5) | 评分依据 |\n"
+                "| :--- | :---: | :--- |\n"
+                "| 使用频率 | 4 | 每周 2 次 |\n"
+                "| 流程稳定性 | 4 | 规则清晰 |\n"
+                "| 默认表现差距 | 4 | 漏检锁表 |\n"
+                "| 出错代价 | 4 | 线上回滚 |\n"
+                "| 受益人数 | 4 | 8 人团队 |\n\n"
+                "## 2. 建设必要性"
+            ))
+        )
+        ok, errors, _ = triage_score.check_decision_report(consistent)
+        self.assertTrue(ok, errors)
+
+        inflated = consistent.replace("**总分**：20 / 25", "**总分**：25 / 25")
+        ok_inflated, errors_inflated, _ = triage_score.check_decision_report(inflated)
+        self.assertFalse(ok_inflated)
+        self.assertTrue(any("five-dimension" in e for e in errors_inflated))
+
+        missing_total = consistent.replace("**总分**：20 / 25\n", "")
+        ok_missing, errors_missing, _ = triage_score.check_decision_report(missing_total)
+        self.assertFalse(ok_missing)
+        self.assertTrue(any("no '总分" in e for e in errors_missing))
+
     def test_check_report_non_target_mode(self) -> None:
         ok, errors, _ = triage_score.check_decision_report(
             "main", expect_no_report=True
