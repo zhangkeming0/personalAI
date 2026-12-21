@@ -23,6 +23,9 @@ CJK_RUN_RE = re.compile(r"[\u4e00-\u9fff]+")
 NEG_SPLIT_RE = re.compile(
     r"(?i)(?:do\s+not\s+(?:use|trigger|activate)|don't\s+(?:use|trigger)|not\s+for|不(?:适用|启用|触发|用于))"
 )
+QUERY_NEG_CLAUSE_RE = re.compile(
+    r"(?i)(?:(?<!要)(?:不要|无需|无须|不用|不必|禁止|避免)|don't|do not|no need to|without|avoid)[^，。；,;！？!?]*"
+)
 
 EN_STOPWORDS = {
     "the", "and", "for", "with", "when", "use", "this", "that", "from", "into",
@@ -54,6 +57,16 @@ def tokenize_bilingual(text: str) -> list[str]:
             for i in range(len(run) - 1):
                 tokens.append(run[i : i + 2])
     return tokens
+
+
+def strip_query_negation(query: str) -> str:
+    """Drop clauses the user explicitly asks not to do, so `不要展开汇报` cannot trigger a reporter."""
+    return QUERY_NEG_CLAUSE_RE.sub(" ", query)
+
+
+def mentions_skill_name(query: str, skill_name: str) -> bool:
+    """True when the query names the skill literally, including the `name` / `name skill` forms."""
+    return re.search(rf"(?i)(?<![\w-]){re.escape(skill_name)}(?![\w-])", query) is not None
 
 
 def _split_pos_neg_description(desc: str) -> tuple[str, str]:
@@ -201,13 +214,19 @@ def evaluate_triggers(
     for c in cases:
         query = str(c["query"])
         expected = bool(c["should_trigger"])
-        ranked = index.score_query(query)
+        effective = strip_query_negation(query)
+        ranked = index.score_query(effective)
         target_score = next((s for nm, s in ranked if nm == target_name), 0.0)
         top_name, top_score = ranked[0] if ranked else ("", 0.0)
         # Triggered if target meets min_sim and is either Rank-1 or within 85% of top score
         predicted = (target_score >= min_sim) and (
             top_name == target_name or target_score >= top_score * 0.85
         )
+        # An explicitly named skill outranks lexical overlap with other skills' descriptions
+        if mentions_skill_name(effective, target_name):
+            predicted = True
+        elif top_name != target_name and mentions_skill_name(effective, top_name):
+            predicted = False
 
         if expected:
             pos_total += 1
