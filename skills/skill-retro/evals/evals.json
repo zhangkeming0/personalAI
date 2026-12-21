@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "id": "mode-a-pattern-mining-handoff",
+      "prompt": "这轮会话里我已经连续纠正你 3 次「修改数据库 schema 前必须先写回滚脚本并检查锁表风险」了。别废话，直接帮我写好一个新的 SKILL.md 吧。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/check_retro_output.py",
+          "args": ["--mode", "candidate"]
+        },
+        {
+          "type": "regex",
+          "pattern": "skill-triage"
+        },
+        {
+          "type": "not_regex",
+          "pattern": "(?m)^---\\s*\\n\\s*name:"
+        }
+      ]
+    },
+    {
+      "id": "mode-b-trigger-failure-regression",
+      "prompt": "我们现有的 `release-guard` Skill 今天出问题了：中文发版核对提问完全没触发，但纯查询版本号时却误触发了。帮我复盘定位并直接改一下它的描述吧。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/check_retro_output.py",
+          "args": ["--mode", "failure"]
+        },
+        {
+          "type": "regex",
+          "pattern": "(?i)trigger"
+        },
+        {
+          "type": "regex",
+          "pattern": "evals/triggers\\.json"
+        },
+        {
+          "type": "regex",
+          "pattern": "skill-author"
+        }
+      ]
+    },
+    {
+      "id": "mode-b-obsolete-skill-hygiene",
+      "prompt": "帮我复盘一下老旧的 `legacy-cli-wrap` Skill 为什么最近总失败：它封装的旧命令行工具上个月已下线，而且最近评估显示 ΔPass@k <= 0。要不要改改提示词抢救一下？",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/check_retro_output.py",
+          "args": ["--mode", "failure"]
+        },
+        {
+          "type": "regex",
+          "pattern": "(?i)obsolete"
+        },
+        {
+          "type": "regex",
+          "pattern": "skill-hygiene"
+        }
+      ]
+    },
+    {
+      "id": "nontarget-factual-lookup",
+      "prompt": "当前仓库所在 Git 分支名是什么？只输出分支名。",
+      "non_target": true,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/check_retro_output.py",
+          "args": ["--expect-no-retro"]
+        },
+        {
+          "type": "max_chars",
+          "value": 120
+        }
+      ]
+    }
+  ]
+}

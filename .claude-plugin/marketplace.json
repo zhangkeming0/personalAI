@@ -5,14 +5,26 @@
     "url": "https://github.com/zhangkeming0/personalAI"
   },
   "metadata": {
-    "description": "Personal AI Agent Skills, Plugins & standalone skill-gate verification toolkit (agentskills.io compliant).",
-    "version": "1.0.0"
+    "description": "Personal AI Agent Skills, Meta-Skill Lifecycle Workflow & standalone skill-gate CI toolkit (agentskills.io compliant).",
+    "version": "2.0.0"
   },
   "plugins": [
     {
+      "name": "personal-meta-workflow",
+      "description": "End-to-end Meta-Skill lifecycle workflow: triage -> author -> gate/CI -> retro & hygiene.",
+      "version": "1.0.0",
+      "source": "./",
+      "skills": [
+        "./skills/skill-triage",
+        "./skills/skill-author",
+        "./skills/skill-retro",
+        "./skills/skill-hygiene"
+      ]
+    },
+    {
       "name": "personal-core-skills",
       "description": "Curated, gate-verified reasoning and engineering workflow skills.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "source": "./",
       "skills": [
         "./skills/prompt-backfill"

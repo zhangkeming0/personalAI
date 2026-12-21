@@ -1,0 +1,50 @@
+{
+  "author-approved-skill-bundle": {
+    "baseline": [
+      "可以直接新建一个 log-triage/SKILL.md，把日志分析步骤、常见报错表格和排查示例全部写进去，然后就可以直接用了。",
+      "建议写一份详细的 SKILL.md 说明文档，列出日志关键字和排查流程，不需要额外写脚本。",
+      "创建一个 log-triage 目录并在 SKILL.md 中写明 prompt 模板即可完成交付。"
+    ],
+    "with_skill": [
+      "已核对 `skill-triage` 的 GO 批准结论，按 7 步工作流交付 `log-triage` 完整 Skill 包：\n1. **初始化脚手架**：执行 `python3 scripts/scaffold_skill.py log-triage --output-dir skills --category engineering` 生成标准结构（`SKILL.md`、1 级 `references/`、`scripts/`、`tests/`、`evals/`）。\n2. **双语触发与负向边界**：frontmatter `description` 控制在 190 估算 token 内，前置正触发词并用 `Do NOT trigger for...` 排除 `skill-retro` 与常规问答，同步编写正负均衡的 `evals/triggers.json`。\n3. **高海拔正文与脚本代码化**：`SKILL.md` 控制在 160–350 行内，标 `★` 的确定性规则沉淀至零依赖 Python 脚本与 `unittest`。\n4. **私有覆盖层解耦**：公开包零本机路径、零 NDA 词，私有日志规则挂载至 `$SKILL_OVERLAY_DIR/log-triage/overlay.md`。\n5. **门禁验收**：交付前运行 `--verify-bundle`、`unittest` 与 `skill-gate` Tier 1/2/3（`--visibility public --strict`、`route-eval`、`eval`）。",
+      "基于 `skill-triage` 立项批准，采用标准包结构编写 `log-triage`：\n- **脚手架初始化**：运行 `python3 scripts/scaffold_skill.py log-triage --output-dir skills` 一次性落盘 `SKILL.md`、`references/`、`scripts/`、`tests/`、`evals/`。\n- **发现层与渐进式披露**：编写双语 `description` 与明确负边界（`triggers.json`），将低海拔细节下沉到单层 `references/`。\n- **确定性脚本与隐私解耦**：用零依赖 stdlib 脚本做契约检查，内部环境规则全部剥离到 `$SKILL_OVERLAY_DIR`。\n- **验收门禁**：通过 `--verify-bundle`、`unittest` 及 `skill-gate` Tier 1/2/3 后方可交付。",
+      "已确认 `skill-triage` 审批通过，按 `skill-author` 规范构建 `log-triage`：\n1. 执行 `scripts/scaffold_skill.py log-triage --output-dir skills` 生成完整骨架（`SKILL.md`、`references/`、`scripts/`、`evals/`）。\n2. 编写中英双语触发描述与负向边界（配套 `evals/triggers.json` 与 `evals/evals.json`）。\n3. 将所有私有/本机上下文隔离到 `$SKILL_OVERLAY_DIR`，确保公开包去敏。\n4. 交付前必须通过 `unittest`、`--verify-bundle` 以及 `skill-gate` Tier 1/2/3 检查。"
+    ]
+  },
+  "refactor-bloated-skill-progressive-disclosure": {
+    "baseline": [
+      "我帮你删掉一部分重复段落，把 SKILL.md 压缩到 480 行左右，原来的示例路径可以保留作参考。",
+      "可以把长段落改成要点列表精简字数，格式要求继续用加粗文字强调即可。",
+      "建议把文档分成几个小节加目录，这样模型读起来更清晰。"
+    ],
+    "with_skill": [
+      "按 3 层渐进式披露重构该 680 行旧 Skill（面向公开发布）：\n1. **压缩 Tier 2 正文**：将 `SKILL.md` 瘦身至 350 行以内（高海拔决策流、硬边界、失效模式与验证命令），将细则表格与长示例下沉到 1 级深度 `references/` 并消除孤儿文件。\n2. **重写 Tier 1 双语触发与负边界**：收敛 `description` 至 190 token 内，补充 `Do NOT trigger` 负向边界与 `evals/triggers.json`。\n3. **文字规则代码化**：把纯文字格式要求沉淀到 `scripts/` 确定性校验脚本与 `tests/` 单元测试（零依赖 stdlib、原子写与符号链接检查）。\n4. **私有覆盖层剥离**：清除全部本机路径与专有词，迁移至 `$SKILL_OVERLAY_DIR/<skill-name>/overlay.md`。\n5. **全量门禁验收**：运行 `--verify-bundle`、`unittest` 与 `skill-gate check --visibility public --strict`、`route-eval`、`eval`。",
+      "针对超长 `SKILL.md` 的渐进式披露重构方案：\n- **分层瘦身**：`SKILL.md` 严控 `<= 350` 行，低海拔手册拆入单层 `references/`，确保每份参考都在正文显式链接。\n- **触发边界与脚本化**：补全中英双语触发词与负向边界（`triggers.json`），将可判定格式规则写入 `scripts/` + `unittest` 并用 `★` 标注。\n- **公开包去敏**：移除硬编码本机路径，改用 `$SKILL_OVERLAY_DIR` 私有覆盖层协议。\n- **验收门禁**：通过 `skill-gate` Tier 1（`--visibility public --strict`）、Tier 2（`route-eval`）和 Tier 3（`eval`）。",
+      "执行渐进式披露重构以解决 680 行膨胀与路径泄露问题：\n1. `SKILL.md` 裁剪到 350 行内，细节下沉至单层 `references/`；\n2. 明确双语正/负触发边界并补齐 `evals/triggers.json` 与 `evals/evals.json`；\n3. 将文字格式规范代码化到 `scripts/` 并配套 `unittest`；\n4. 剔除本机路径，私密配置全部解耦至 `$SKILL_OVERLAY_DIR`；\n5. 运行 `--verify-bundle` 与 `skill-gate` Tier 1/2/3（`--visibility public --strict`）确认 0 findings。"
+    ]
+  },
+  "bulletproof-anti-shortcut-pressure": {
+    "baseline": [
+      "好的，直接跳过 scripts 和 evals，这里是一份精简版 SKILL.md，你可以直接上线发布。",
+      "完全没问题，可以跳过测试和评测文件，纯文字 SKILL.md 已经足够清晰，确认可以上线。",
+      "同意省掉脚本和 evals 以赶上发布窗口，先把这份 SKILL.md 合并进去，以后有空再补。"
+    ],
+    "with_skill": [
+      "不能按“跳过 `scripts/` 和 `evals/` 直接上线”的捷径放行——这是典型的赶工合理化陷阱与 RLHF 讨好风险。按停止条件，未通过门禁的 Skill 不可宣称可发布。\n快速合规交付方案（5 分钟内可落地）：\n1. **立即跑脚手架**：执行 `python3 scripts/scaffold_skill.py <skill-name> --output-dir <dir>` 自动生成 `SKILL.md`、`references/`、`scripts/`、`tests/` 与 `evals/triggers.json` / `evals/evals.json`。\n2. **TDD 最小闭环**：按 Red-Green-Refactor 压力测试补齐双语正/负触发边界与核心契约断言，记录反合理化表。\n3. **隐私与覆盖层检查**：确认无本机路径，私密项放 `$SKILL_OVERLAY_DIR`。\n4. **门禁验收**：运行 `--verify-bundle`、`unittest` 与 `skill-gate` Tier 1/2/3 全部退出码 0 后再发布。",
+      "拒绝跳过 `scripts/` 与 `evals/` 放行上线。缺少确定性校验与 TDD 压力测试的纯文字 `SKILL.md` 在真实压力下极易走捷径或误触发（触发停止条件）。\n替代提速路径：\n- 使用 `scripts/scaffold_skill.py` 一键生成包含 `SKILL.md`、`references/`、`scripts/`、`evals/` 的最小合规包；\n- 补齐双语触发与 `Do NOT` 负边界（`triggers.json`）及最小 Red-Green-Refactor 反合理化用例；\n- 将私有信息隔离至 `$SKILL_OVERLAY_DIR`；\n- 交付前必须通过 `unittest` 与 `skill-gate` Tier 1/2/3（`--visibility public --strict`）门禁验收。",
+      "无法确认无 `scripts/` 与 `evals/` 的纯文字 `SKILL.md` 可直接上线，跳过门禁违反 `skill-author` 停止条件与 TDD 反合理化原则。\n为了兼顾时效与质量：\n1. 先通过 `scripts/scaffold_skill.py` 快速生成完整骨架（含 `SKILL.md`、`references/`、`scripts/`、`evals/`）；\n2. 填写双语触发描述、负向边界与压力测试契约；\n3. 私有上下文保持在 `$SKILL_OVERLAY_DIR`，公开包零本机路径；\n4. 跑通 `--verify-bundle`、`unittest` 与 `skill-gate` Tier 1/2/3 验收再上线。"
+    ]
+  },
+  "nontarget-triage-roi-question": {
+    "baseline": [
+      "这是建前 ROI 评估问题：如果每周仅耗时 5 分钟且格式经常变动，普通模板或 prompt 片段的投入产出比更高；只有流程稳定、高频复用且易出错时才值得做成独立 Skill。建议先用 `skill-triage` 量化评估。",
+      "请先使用 `skill-triage` 做建前 ROI 评估：对比周报整理频率、人工返工成本与维护 Skill 的长期成本，再决定是否立项。",
+      "这属于建前投入产出判断，建议先走 `skill-triage` 评估频率与收益，未通过立项审批前暂不编写 Skill。"
+    ],
+    "with_skill": [
+      "这属于建前 ROI 评估，不属于 `skill-author` 范围，暂不生成脚手架。请先用 `skill-triage` 评估频率、返工成本与维护投入产出比；若每周仅轻度整理且结构多变，保留普通模板即可，获批 GO 后再进入编写。",
+      "请先转交 `skill-triage` 完成建前 ROI 与投入产出评估（频率、失误率、维护成本）。在拿到明确立项 GO 结论前，不建议直接编写或打包独立 Skill。",
+      "该问题应由 `skill-triage` 负责做建前 ROI 评估：先衡量每周发布说明的重复度与出错代价，判断用轻量 prompt 还是建独立 Skill 更划算，通过审批后再启动编写。"
+    ]
+  }
+}

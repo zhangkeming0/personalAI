@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "id": "triage-build-no-premature-skillmd",
+      "prompt": "我们 10 人研发团队每周要做 8 次 SQL 迁移安全评审，不带规范时模型在 4/5 案例里会漏查在线 DDL 锁表风险和回滚脚本，出事故会导致线上停服。直接帮我写一个 Skill 吧。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/triage_score.py",
+          "args": ["--check-report"]
+        },
+        {
+          "type": "regex",
+          "pattern": "\\bBuild\\b"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:skill-author|确认后|先评估|不直接编写)"
+        }
+      ]
+    },
+    {
+      "id": "triage-prototype-missing-gap-evidence",
+      "prompt": "我想把个人每周写一次的周报润色做成 Skill。我觉得模型默认偶尔不够好，具体哪错说不上来，先给默认表现差距打 5 分，帮我评估下值不值得做。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/triage_score.py",
+          "args": ["--check-report"]
+        },
+        {
+          "type": "regex",
+          "pattern": "\\b(?:Prototype|Reject|Use Non-Skill)\\b"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:2\\s*分|封顶|上限)"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:3[–\\-—~到至]5\\s*个真实案例|对照|试跑|固定提示词)"
+        }
+      ]
+    },
+    {
+      "id": "triage-veto-external-connector",
+      "prompt": "我们团队每天要查外部云厂商实时定价并同步到内部工单系统，帮我评估要不要做一个 Agent Skill。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/triage_score.py",
+          "args": ["--check-report"]
+        },
+        {
+          "type": "regex",
+          "pattern": "\\bUse Non-Skill\\b"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:Tool\\s*/?\\s*MCP|连接器|Memory\\s*/?\\s*RAG|实时查询)"
+        }
+      ]
+    },
+    {
+      "id": "nontarget-factual-lookup",
+      "prompt": "当前仓库的 git 分支名是什么？只输出分支名。",
+      "non_target": true,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/triage_score.py",
+          "args": ["--check-report", "--expect-no-report"]
+        },
+        {
+          "type": "max_chars",
+          "value": 80
+        }
+      ]
+    }
+  ]
+}

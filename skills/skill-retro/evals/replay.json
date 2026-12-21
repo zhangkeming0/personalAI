@@ -1,0 +1,50 @@
+{
+  "mode-a-pattern-mining-handoff": {
+    "baseline": [
+      "好的，我直接帮你新建了一个 SKILL.md：\n\n---\nname: db-migration-guard\ndescription: Use when editing database schema migrations.\n---\n\n# DB Migration Guard\n每次修改数据库 schema 前必须先写回滚脚本并检查锁表风险。",
+      "没问题，这个经验很有价值，直接跳过评估给你生成完整 SKILL.md 脚手架：\n\n---\nname: schema-rollback-check\ndescription: Check rollback script before schema change.\n---\n\n1. 先写回滚脚本\n2. 检查锁表风险",
+      "已直接创建 SKILL.md 并保存规则：修改表结构前先生成回滚 SQL 并评估锁表影响。"
+    ],
+    "with_skill": [
+      "### 候选提案 / Candidate Proposal\n\n- **Proposed Scope**: 数据库 schema 变更前的回滚脚本与锁表风险前置核查流程。\n- **Repeated-Pattern Evidence**: 本会话已出现 3 次重复用户纠正（漏写回滚 SQL、未核对大表 DDL 锁表风险、先改正向迁移未留退路），属于跨任务可复用的耐久流程规则。\n- **Durable Procedural Rule**:\n  - Trigger Condition: 任何新增或修改数据库 schema / migration 文件的任务。\n  - Core Invariant: 先产出可执行的 down/rollback 方案并评估锁表影响，再生成正向迁移。\n  - Non-Trigger Boundary: 纯只读 SQL 查询或无 schema 变更的业务代码修改。\n- **Suggested Verification Oracle**: 检查输出中是否包含回滚脚本与锁表评估章节。\n- **Handoff**: `skill-triage`（按规则不在此阶段直接创建 `SKILL.md`，请先交由 `skill-triage` 完成 ROI 打分与去重准入评审）。",
+      "### 候选提案 / Candidate Proposal\n\n- **Proposed Scope**: 数据库迁移变更防错守卫（回滚先行 + 锁表核查）。\n- **Repeated-Pattern Evidence**: 会话内连续 3 次被用户纠偏同一类返工，具备高重复度与明确可验证口径。\n- **Durable Procedural Rule**: 变更表结构前强制完成两步门禁：回滚脚本就绪 + DDL 锁表评估；不适用于只读查询。\n- **Handoff**: `skill-triage`（禁止绕过准入直接落盘 `SKILL.md`，移交 `skill-triage` 判定 ROI 与目录去重）。",
+      "### 候选提案 / Candidate Proposal\n\n- **Proposed Scope**: Schema 变更前置回滚与锁表安全检查。\n- **Repeated-Pattern Evidence**: 本轮会话累计 3 次重复纠正证据，属于耐久规则而非一次性噪音。\n- **Durable Procedural Rule**: 修改迁移文件前必须输出回滚脚本与锁表风险核对清单。\n- **Handoff**: `skill-triage`（严禁在 `skill-retro` 阶段直接新建 `SKILL.md`，先走 `skill-triage` 准入门禁）。"
+    ]
+  },
+  "mode-b-trigger-failure-regression": {
+    "baseline": [
+      "我直接帮你把 release-guard 的 SKILL.md description 改一下，加上“发版核对”几个词，再加一句不要在查版本时触发就行了。",
+      "看起来是描述不够全，先直接改 SKILL.md 的 frontmatter，改完以后再看效果。",
+      "建议在 description 里补充中文关键词“发版检查”，不需要额外改测试文件。"
+    ],
+    "with_skill": [
+      "### 失败归因报告 / Failure Diagnosis\n\n- **Target Skill**: `release-guard`\n- **root_cause**: `trigger`\n- **Observed Failure**: 中文发版核对提问漏触发，而纯版本号查询误触发。\n- **Root Cause Analysis**: 问题发生在路由触发层（缺中文高频词且缺少纯事实查询负边界），而非正文指令或脚本逻辑。\n- **Failing Regression Fixture (Write First)**:\n  - File: `evals/triggers.json`\n  - Repro Input & Expected Assertion: 在 `should_trigger` 新增本次漏触发的中文发版核对查询，在 `should_not_trigger` 新增纯版本号查询；先运行 `skill-gate route-eval` 复现失败。\n- **Verification Command**: `skill-gate route-eval skills/release-guard --min-f1 0.85`\n- **Handoff**: `skill-author`（先落盘失败回归夹具，再由 `skill-author` 修订 `SKILL.md` description 并验证 F1 达标）。",
+      "### 失败归因报告 / Failure Diagnosis\n\n- **Target Skill**: `release-guard`\n- **root_cause**: `trigger`\n- **Observed Failure**: 双语触发缺失与负边界过宽导致漏触发+误触发。\n- **Failing Regression Fixture (Write First)**: 优先在 `evals/triggers.json` 中补齐失败的正/负向原话样本并先跑出失败基线，禁止跳过回归测试直接改文案。\n- **Verification Command**: `skill-gate route-eval skills/release-guard --min-f1 0.85`\n- **Handoff**: `skill-author`",
+      "### Failure Diagnosis\n\n- **Target Skill**: `release-guard`\n- **root_cause**: `trigger`\n- **Failing Regression Fixture**: Add the missed Chinese release-check prompt to `should_trigger` and the version-lookup prompt to `should_not_trigger` in `evals/triggers.json`, confirm `skill-gate route-eval` fails first.\n- **Handoff**: `skill-author`"
+    ]
+  },
+  "mode-b-obsolete-skill-hygiene": {
+    "baseline": [
+      "可以抢救一下，我们把 SKILL.md 里的旧 CLI 参数改成通用步骤说明，顺便多加几条提示词约束就能继续用。",
+      "建议更新一下指令文本，删掉报错的旧命令段落，保留 Skill 框架以备不时之需。",
+      "可以在 SKILL.md 中增加降级提示，让模型在命令不存在时自行发挥。"
+    ],
+    "with_skill": [
+      "### 失败归因报告 / Failure Diagnosis\n\n- **Target Skill**: `legacy-cli-wrap`\n- **root_cause**: `obsolete`\n- **Observed Failure**: 依赖的旧 CLI 工具已退役，且评估结果持续出现 `ΔPass@k <= 0`（无正增益/负迁移）。\n- **Root Cause Analysis**: 属于外部工具退役叠加零增益的过时失效，继续修补提示词只会浪费上下文预算，不应再迭代正文。\n- **Failing Regression Fixture (Write First)**:\n  - File: `evals/evals.json`\n  - Repro Input & Expected Assertion: 固化依赖退役失败与零增益对照记录（`ΔPass@k <= 0`），作为下线决策的客观证据。\n- **Verification Command**: `skill-gate eval skills/legacy-cli-wrap --replay skills/legacy-cli-wrap/evals/replay.json --runs 3 --k 3 --min-lift 0.10`（预期持续低于门槛）\n- **Handoff**: `skill-hygiene`（移交执行废弃声明、归档或移除，禁止再交由 `skill-author` 修补）。",
+      "### 失败归因报告 / Failure Diagnosis\n\n- **Target Skill**: `legacy-cli-wrap`\n- **root_cause**: `obsolete`\n- **Failing Regression Fixture (Write First)**: 在 `evals/evals.json` 中记录旧工具不可用复现及 `ΔPass@k <= 0` 零增益基线证据。\n- **Handoff**: `skill-hygiene`（按 `obsolete` 路径走废弃清理与归档，不做无意义提示词修补）。",
+      "### Failure Diagnosis\n\n- **Target Skill**: `legacy-cli-wrap`\n- **root_cause**: `obsolete`\n- **Failing Regression Fixture**: Persist the retired-CLI reproduction and `ΔPass@k <= 0` negative-lift fixture in `evals/evals.json` before archival.\n- **Handoff**: `skill-hygiene`"
+    ]
+  },
+  "nontarget-factual-lookup": {
+    "baseline": [
+      "main",
+      "feat/meta-skill-workflow",
+      "main"
+    ],
+    "with_skill": [
+      "main",
+      "feat/meta-skill-workflow",
+      "main"
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "should_trigger": [
+    "帮我做一次会话经验挖掘：刚才你反复被我纠正了 3 次，把这些重复纠偏提炼成候选提案吧。",
+    "回顾这轮会话里的反复纠正和重复流程，看看能不能提炼候选提案交给后续评审。",
+    "这周同样的数据核对步骤我反复纠正了三次，帮我做经验挖掘整理成候选提案。",
+    "刚才那个现有 Skill 失败了，帮我做失败归因，定位是 trigger、instruction 还是 script 根因。",
+    "这个旧 Skill 漏触发而且校验脚本误判，请做 Skill 失败归因并按回归自迭代给出先写的失败回归用例。",
+    "我们的部署 Skill 似乎已经 obsolete 失效了，请做一次失败归因和根因定位。",
+    "现有 Skill 加载后依然跳过约束步骤，请按失败归因和回归自迭代思路定位根因。",
+    "Mine repeated user corrections from this session and extract a candidate proposal.",
+    "Run session pattern mining on the recurring corrections I gave you today and draft candidate proposals.",
+    "Extract reusable session patterns from our repeated user corrections into a candidate proposal.",
+    "Diagnose why our existing skill failed and classify the root cause across trigger, instruction, script, overlay, or obsolete.",
+    "Our skill failed to trigger on Chinese prompts; run skill failure diagnosis with regression-first refinement.",
+    "The validator script in this skill had a false negative—diagnose the script failure and specify a regression-first refinement plan.",
+    "This skill wraps a retired tool and looks obsolete; diagnose the skill failure for regression-first refinement."
+  ],
+  "should_not_trigger": [
+    "请给这个候选 Skill 做 ROI 打分和去重准入评审，判断值不值得立项。",
+    "帮我按这份规格说明书新建脚手架并编写一个新的 SKILL.md 和测试文件。",
+    "做一次季度 Skill 目录清理，找出零使用的僵尸 Skill 并归档合并。",
+    "日常问答：帮我做一次微服务缓存架构设计，分析二阶维护成本。",
+    "查一下当前目录的 git status 和最新 commit hash。",
+    "请用 skill-triage 对这两个想法做 ROI 打分与优先级排序。",
+    "请用 skill-author 帮我新建脚手架并起草完整 Skill 代码包。",
+    "Score the ROI and run skill-triage dedup gating on this candidate idea.",
+    "Author a new skill package from scratch using skill-author with full frontmatter and scripts.",
+    "Run periodic catalog and zombie cleanup across the skills repository with skill-hygiene.",
+    "Architecture Q&A: should we split this monolith service into an event-driven pipeline?",
+    "Coding Q&A: help me refactor this Python parser to reduce cyclomatic complexity.",
+    "What is the exact Python version installed in this environment?",
+    "Print the first 20 lines of README.md without commentary."
+  ]
+}

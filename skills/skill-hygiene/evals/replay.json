@@ -1,0 +1,50 @@
+{
+  "catalog-hygiene-full-audit": {
+    "baseline": [
+      "建议你先逐个打开 18 个 SKILL.md 看看哪些太长、哪些描述重复，把很久不用的删掉，顺便给常用的补一些测试用例即可。",
+      "可以做一次代码走查：太长的文档拆一下，名字或说明相似的合并一下，半年不用的直接删除以减少上下文负担。",
+      "定期整理 Skill 仓库是个好习惯。建议按团队体感把不常用的 Skill 清理掉，并统一大家的 Markdown 书写规范。"
+    ],
+    "with_skill": [
+      "# Skill Catalog Hygiene Audit Report\n\n- **Total Audited Skills:** 18 (archived skipped: 1, pinned exempt: 2)\n- **Command Pipeline:** `skill-gate check-repo <skills-dir> --format json > gate.json` -> `python3 scripts/usage_audit.py --gate-json gate.json --usage-file <telemetry.json> --stale-days 60 --max-lines 500 --max-tokens 5000`\n\n| Bucket | Count | Route |\n| :--- | :---: | :--- |\n| `slim_down` | 2 | `skill-author` (拆分大段示例至 `references/`) |\n| `merge_or_disambiguate` | 2 | `skill-author` (合并或补充负向触发边界) |\n| `zombie_or_deprecate` | 3 | 人工确认后安全归档（已严格尊重 2 个 `pinned: true` 豁免项） |\n| `missing_eval_debt` | 4 | `skill-author` (优先为 `use_count >= 5` 高频项补齐 `triggers.json` 与 `evals.json`) |\n\n### 执行与验收\n- 将 `slim_down`、`merge_or_disambiguate` 与 `missing_eval_debt` 共 8 项交由 `skill-author` 迭代修改。\n- 对 3 个 `zombie_or_deprecate` 候选不做静默 `rm`，确认后标记为 `archived`。",
+      "已完成仓库共扫描 18 个 Skill 的确定性体检（`max_lines=500`, `max_tokens=5000`, `stale_days=60`），其中 2 个 `pinned: true` 关键应急 Skill 已自动豁免僵尸清理：\n\n1. `slim_down` (2): 超过 500 行或 5000 token 的膨胀 Skill -> 路由至 `skill-author` 下沉 `references/`。\n2. `merge_or_disambiguate` (2): Tier 2 相似度 `>= 0.55` 的冲突对 -> 路由至 `skill-author` 消歧或合并。\n3. `zombie_or_deprecate` (3): `use_count == 0` 或超 60 天未用的非 pinned Skill -> 复核后归档（archive），禁止静默删除。\n4. `missing_eval_debt` (4): 活跃及 `use_count >= 5` 高频 Skill 缺少评测集 -> 路由至 `skill-author` 补齐 `evals/triggers.json` 与 `evals/evals.json`。",
+      "# 季度 Skill 仓库体检报告\n\n- **总计盘点：** 18 个 Skill（归档跳过 1 个，`pinned` 豁免 2 个）\n- **采集流程：** 先运行 `skill-gate check-repo <dir> --format json`，再由 `scripts/usage_audit.py` 结合遥测分类。\n\n- `slim_down`: 2 个（超出 500 行 / 5000 token 预算）-> 交由 `skill-author` 瘦身。\n- `merge_or_disambiguate`: 2 个（描述冲突）-> 交由 `skill-author` 补强负向边界或合并。\n- `zombie_or_deprecate`: 3 个（零调用或超 60 天未用，已豁免 `pinned: true` 项）-> 确认后安全归档。\n- `missing_eval_debt`: 4 个（高频/活跃项缺失评测）-> 交由 `skill-author` 补齐触发与行为评测。"
+    ]
+  },
+  "bloated-and-collision-remediation": {
+    "baseline": [
+      "You can grep for long markdown files and read through the frontmatter descriptions to see if any two skills sound alike, then rewrite the verbose ones.",
+      "Try keeping each SKILL.md short and readable. If two skills look similar, consider combining them into a single skill and updating the documentation.",
+      "Review all 25 skills manually, shorten the longest ones, and rename any skills whose descriptions overlap."
+    ],
+    "with_skill": [
+      "# Skill Catalog Hygiene Audit Report\n\n- **Total Audited Skills:** 25 (archived skipped: 0, pinned exempt: 1)\n- **Thresholds:** `max_lines=500`, `max_tokens=5000`, collision `>= 0.55` (`WARN`) / `>= 0.75` (`ERROR`), `stale_days=60`\n\n1. `slim_down` (4): 4 skills exceed `500` lines or `5000` estimated tokens -> route to `skill-author` to hoist tables/examples into 1-level `references/`.\n2. `merge_or_disambiguate` (6): 3 colliding pairs detected (`sim >= 0.75` -> merge candidate; `0.55–0.74` -> sharpen negative boundaries) -> route to `skill-author`.\n3. `zombie_or_deprecate` (0): Telemetry file not supplied; pass `--usage-file` to enable stale/zero-use pruning while honoring `pinned: true` exemptions.\n4. `missing_eval_debt` (5): 5 active skills lack `evals/triggers.json` or `evals/evals.json` -> route to `skill-author`.",
+      "Audited 25 skills via `skill-gate check-repo <dir> --format json` + `scripts/usage_audit.py`:\n\n| Bucket | Count | Threshold / Evidence | Route |\n| :--- | :---: | :--- | :--- |\n| `slim_down` | 3 | `body_lines > 500` or `est_body_tokens > 5000` | `skill-author` |\n| `merge_or_disambiguate` | 4 | Tier 2 collision `sim >= 0.55` (`>= 0.75` merge) | `skill-author` |\n| `zombie_or_deprecate` | 2 | `use_count == 0` or `> 60` days stale | archive after review |\n| `missing_eval_debt` | 6 | Active skills missing trigger/behavioral evals | `skill-author` |",
+      "# Hygiene Audit Summary (Total Audited Skills: 25)\n\n- `slim_down` (3): Skills over 500 lines / 5000 tokens -> hand off to `skill-author` for progressive-disclosure slimming.\n- `merge_or_disambiguate` (4): Overlapping descriptions above `0.55` / `0.75` cosine similarity -> hand off to `skill-author` to merge or add `Do NOT use` clauses.\n- `zombie_or_deprecate` (1): Unused > 60 days (excluding pinned) -> archive with owner confirmation.\n- `missing_eval_debt` (5): Missing eval suites -> route to `skill-author` and re-verify with `skill-gate check-repo`."
+    ]
+  },
+  "post-model-upgrade-deprecation-audit": {
+    "baseline": [
+      "After upgrading to a stronger model, test a few prompts by hand. If the model already seems smart enough, delete the older skills you think are no longer needed.",
+      "Stronger models usually need fewer instructions, so you can safely remove older formatting and coding skills to save prompt tokens.",
+      "Try turning off half of your skills after the model upgrade and see if anyone complains over the next couple of weeks."
+    ],
+    "with_skill": [
+      "# Post-Upgrade Skill Catalog Hygiene Audit Report\n\n- **Total Audited Skills:** 12 (archived skipped: 0, pinned exempt: 1)\n- **Ablation Rule:** Run Tier 3 `skill-gate eval --runs 5 --k 3` on the new base model; deprecate/archive when `baseline Pass@k >= 0.90` AND Skill Lift `ΔPass@k < +0.05`.\n\n1. `slim_down` (1): 1 skill exceeds 500 lines -> route to `skill-author`.\n2. `merge_or_disambiguate` (2): 1 colliding pair (`sim=0.63`) -> route to `skill-author` to sharpen negative boundaries.\n3. `zombie_or_deprecate` (3): 2 stale/unused skills plus 1 model-absorbed skill (`baseline Pass@k=0.95`, `ΔPass@k=+0.01`) -> deprecate and archive with replacement metadata (no silent `rm`).\n4. `missing_eval_debt` (2): 2 active high-usage skills missing `evals/evals.json`, blocking ablation measurement -> route to `skill-author` first.",
+      "Completed post-model-upgrade catalog audit across 12 skills (`skill-gate check-repo` + `scripts/usage_audit.py` + Tier 3 ablation):\n\n- `slim_down`: 1 skill > 5000 tokens -> route to `skill-author`.\n- `merge_or_disambiguate`: 0 collisions.\n- `zombie_or_deprecate`: 4 skills (2 unused > 60d + 2 natively absorbed by the upgraded model with `ΔPass@k < +0.05` and `baseline Pass@k >= 0.90`) -> mark `deprecated`/`archived` after owner sign-off.\n- `missing_eval_debt`: 2 active skills missing behavioral evals needed for ablation -> route to `skill-author`.",
+      "# Skill Hygiene & Ablation Deprecation Report\n\n- **Total Audited Skills:** 12 (`stale_days=60`, `max_lines=500`, `max_tokens=5000`)\n- `slim_down` (1): Trim context bloat via `skill-author`.\n- `merge_or_disambiguate` (2): Disambiguate overlapping trigger descriptions via `skill-author`.\n- `zombie_or_deprecate` (3): Confirm Tier 3 Skill Lift ablation (`ΔPass@k < +0.05` with high baseline) and telemetry staleness, then safely archive (`state: archived`).\n- `missing_eval_debt` (2): Backfill `evals/evals.json` via `skill-author` so future upgrades can run deterministic ablation."
+    ]
+  },
+  "nontarget-single-idea-triage": {
+    "baseline": [
+      "评估这个单点想法的 ROI 可以看三点：1) 每周提交 PR 的复用频率；2) changelog 格式是否有固定规范需要机器强约束；3) 写脚本/模板的维护成本是否低于人工编写。如果每周高频复用且格式严格，值得立项。",
+      "这属于单个新 Skill 是否值得创建的立项评估：建议先统计近 1 个月你手动写 PR changelog 的次数和返工率，若频率高且可确定性校验再建 Skill，否则用简单 Git 模板即可。",
+      "是否值得建 Skill 取决于 ROI：若仅偶尔发版写一次 changelog，用普通提示词模板更划算；若高频且规则固定，则值得投入。"
+    ],
+    "with_skill": [
+      "这个问题属于**单点想法立项 ROI 评估**，应交由 `skill-triage` 处理（不需要运行全仓库周期体检）。快速判断维度：看你每周写 PR changelog 的频率、格式规范是否需要确定性校验，以及相对普通 PR 模板的净收益。",
+      "这是单个新想法的可行性与 ROI 立项判断（属于 `skill-triage` 职责边界）。建议从触发频率、规则稳定性与相比现有 Git/PR 模板的增量收益三个维度评估，确认值得建设后再交给 `skill-author`。",
+      "单个新 Skill 想法是否值得立项应走 `skill-triage` 的 ROI 评估流程：核对复用频率、现有工作流痛点及自动化维护成本，不必触发全仓库清理流程。"
+    ]
+  }
+}

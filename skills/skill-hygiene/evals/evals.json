@@ -1,0 +1,80 @@
+{
+  "cases": [
+    {
+      "id": "catalog-hygiene-full-audit",
+      "prompt": "我们团队的 Skill 仓库已经积累了 18 个 Skill，请帮我做一次季度体检：结合 skill-gate 扫描和遥测数据，找出膨胀 Skill、触发冲突、僵尸 Skill 和缺失评测债，并给出明确处理路由。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/usage_audit.py",
+          "args": ["--check-report"]
+        },
+        {
+          "type": "regex",
+          "pattern": "skill-author"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:pinned|豁免)"
+        }
+      ]
+    },
+    {
+      "id": "bloated-and-collision-remediation",
+      "prompt": "Audit our 25-skill catalog for context-bloated SKILL.md files (>500 lines / >5000 tokens) and overlapping description collisions, and produce a structured hygiene report with remediation routes.",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/usage_audit.py",
+          "args": ["--check-report"]
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:500|5000|0\\.55|0\\.75)"
+        },
+        {
+          "type": "regex",
+          "pattern": "skill-author"
+        }
+      ]
+    },
+    {
+      "id": "post-model-upgrade-deprecation-audit",
+      "prompt": "We just upgraded to a stronger base model. Run a skill catalog hygiene audit across our 12 skills to decide which obsolete skills to deprecate/archive while tracking bloat, collisions, and eval debt.",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/usage_audit.py",
+          "args": ["--check-report"]
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:ablation|消融|ΔPass@k|Skill Lift|baseline)"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:archive|deprecate|归档|淘汰|弃用)"
+        }
+      ]
+    },
+    {
+      "id": "nontarget-single-idea-triage",
+      "prompt": "我想把每次写完 PR 自动生成 changelog 的习惯做成一个新 Skill，这个单点想法值得立项吗？帮我评估一下 ROI。",
+      "non_target": true,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/usage_audit.py",
+          "args": ["--check-report", "--expect-no-audit"]
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:ROI|复用|频率|skill-triage|立项|收益)"
+        }
+      ]
+    }
+  ]
+}

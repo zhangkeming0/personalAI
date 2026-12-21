@@ -1,0 +1,34 @@
+{
+  "should_trigger": [
+    "Author a new approved Agent Skill bundle with SKILL.md, references, scripts, and evals.",
+    "Scaffold a compliant Agent Skill package using progressive disclosure and bilingual triggers.",
+    "Refactor this bloated 600-line SKILL.md into progressive disclosure with 1-level references and scripts.",
+    "Package and draft our approved skill with TDD bulletproofing pressure tests and replay fixtures.",
+    "Decouple private-overlay paths from this Agent Skill bundle so it passes public packaging checks.",
+    "Draft a concise SKILL.md frontmatter description and codify deterministic checks into scripts.",
+    "Bulletproof this Agent Skill against shortcuts using TDD red-green-refactor evals.",
+    "帮我编写一个已批准的 Agent Skill，生成标准脚手架、SKILL.md、references 和 evals。",
+    "用脚手架生成新的 Agent Skill 目录包，并补齐确定性脚本校验与双语触发集。",
+    "把这个超长的 SKILL.md 按渐进式披露重构瘦身，拆分单层 references 并代码化校验规则。",
+    "给这个已立项的 Agent Skill 做压力测试加固，补齐 TDD 防偷懒反合理化表和 evals。",
+    "打包发布这个 Agent Skill 前，帮我把私有覆盖层解耦出来并重构结构。",
+    "起草一个新的 Agent Skill（含 SKILL.md 正文、scripts 脚本、evals 评测集）准备交付。",
+    "重构现有 Agent Skill 的渐进式披露分层，压缩 SKILL.md 行数并加固测试契约。"
+  ],
+  "should_not_trigger": [
+    "Should we build a new skill for release notes or just keep a prompt? Evaluate pre-build ROI triage.",
+    "Run a pre-build ROI triage assessment to decide whether this workflow deserves a dedicated skill.",
+    "Analyze why the agent failed in yesterday's deployment task and run a failure retro for root cause.",
+    "Do a post-task failure retro on our recent tool errors and identify the systemic root cause.",
+    "Scan the skills repo for stale zombie skills and run periodic repo zombie cleanup.",
+    "Audit duplicate and unused skills across the repo for periodic zombie cleanup.",
+    "Help me with general coding Q&A: compare Redis vs in-memory LRU caching architecture.",
+    "帮我做一次建前评估：把每周周报流程做成 Skill 到底值不值得、ROI 高不高？",
+    "先评估一下这个想法该不该立项成 Skill，还是写一条普通项目规则就行。",
+    "复盘一下刚才那次任务失败的根因，为什么工具调用连续报错了？",
+    "做一次任务失败复盘，定位昨天自动化流水线回归的共性问题。",
+    "对仓库里长期没用的僵尸 Skill 做一次定期盘点和僵尸清理。",
+    "常规问答：帮我看看这段 Python 代码的并发锁竞争怎么优化？",
+    "查看当前目录的 git status 和最近三次提交记录。"
+  ]
+}

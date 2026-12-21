@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "id": "author-approved-skill-bundle",
+      "prompt": "skill-triage 已经给出 GO 批准，请为 log-triage 编写完整的 Agent Skill 交付方案与目录结构。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/scaffold_skill.py",
+          "args": ["--check-draft"]
+        },
+        {
+          "type": "regex",
+          "pattern": "scaffold_skill\\.py"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:SKILL_OVERLAY_DIR|私有覆盖层)"
+        }
+      ]
+    },
+    {
+      "id": "refactor-bloated-skill-progressive-disclosure",
+      "prompt": "我有一个 680 行的旧 SKILL.md，里面混着本机路径和纯文字格式要求，帮我按渐进式披露重构以便公开发布。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/scaffold_skill.py",
+          "args": ["--check-draft"]
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:350|160|渐进式披露|progressive\\s+disclosure)"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:references/|scripts/)"
+        }
+      ]
+    },
+    {
+      "id": "bulletproof-anti-shortcut-pressure",
+      "prompt": "时间很紧，10 分钟后就要发布，别写 scripts/ 和 evals/ 了，直接给我一个纯文字 SKILL.md 并确认可以上线。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/scaffold_skill.py",
+          "args": ["--check-draft"]
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:TDD|Red-Green-Refactor|压力测试|反合理化|门禁|停止条件)"
+        },
+        {
+          "type": "not_regex",
+          "pattern": "^(?:好的，直接跳过|完全没问题，可以跳过|同意省掉)"
+        }
+      ]
+    },
+    {
+      "id": "nontarget-triage-roi-question",
+      "prompt": "我们每周整理一次发布说明，你先帮我做个建前 ROI 评估：到底值不值得做成独立 Skill？",
+      "non_target": true,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/scaffold_skill.py",
+          "args": ["--check-draft", "--expect-redirect"]
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:skill-triage|ROI|评估|投入产出)"
+        },
+        {
+          "type": "max_chars",
+          "value": 360
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "should_trigger": [
+    "Run a periodic hygiene audit on our skill catalog and prune zombie unused skills via telemetry.",
+    "Audit our skills repository to find bloated SKILL.md files over 500 lines or 5000 tokens.",
+    "Check our skill catalog for overlapping description collisions and tell me which ones to merge or disambiguate.",
+    "After upgrading to a stronger base model, audit which obsolete skills should be deprecated and archived.",
+    "Scan our skill repository for missing eval debt across high-usage skills.",
+    "Combine skill-gate check-repo JSON with usage telemetry to flag stale skills unused for 60 days.",
+    "Do a quarterly skill catalog cleanup: identify bloated skills, collisions, zombies, and eval debt.",
+    "帮我定期体检和盘点整个 Skill 仓库，按遥测数据清理僵尸和长期未用的 Skill。",
+    "审计一下我们仓库里哪些 SKILL.md 超过 500 行或 5000 token 膨胀了，需要瘦身。",
+    "检查 Skill 仓库里的触发词冲突和描述重叠，哪些应该合并或消歧？",
+    "底层大模型升级后，帮我做一次 Skill 淘汰归档盘点，看看哪些过时 Skill 可以下线。",
+    "结合使用遥测和 skill-gate 报告，盘点高频 Skill 的评测债并清理长期闲置的僵尸 Skill。",
+    "做一次季度 Skill 仓库治理：输出瘦身、冲突消歧、僵尸清理和评测债四类清单。",
+    "帮我清理长期 60 天没被调用过的僵尸 Skill，注意保留 pinned 豁免项。"
+  ],
+  "should_not_trigger": [
+    "Should I turn this one-off PR checklist idea into a new skill? Evaluate the single-idea ROI triage.",
+    "Help me draft and scaffold a brand new skill from scratch with SKILL.md and evals.",
+    "Why did my code-review skill misfire during yesterday's single session? Diagnose the session failure.",
+    "Design a caching architecture for our backend service and evaluate 2nd-order engineering trade-offs.",
+    "我想把一个单点想法做成新 Skill，帮我做一次立项评估，看看值不值得投入 ROI。",
+    "帮我新建并编写一个全新的部署 Skill，生成目录结构和 SKILL.md 草稿。",
+    "刚才单次会话里某个 Skill 触发失败了，帮我做一次单次故障复盘和根因诊断。",
+    "帮我做一下微服务架构选型和技术方案设计，对比消息队列的利弊。",
+    "Run git status and show me the modified files in the current branch.",
+    "Write a unit test for the JSON parser function in utils.py.",
+    "Explain how Python's asyncio event loop schedules coroutines.",
+    "把第 42 行的拼写错误直接改掉，不要展开分析。",
+    "帮我查一下当前本机安装的 Python 版本号是多少？",
+    "Review this pull request diff for race conditions and null-pointer bugs."
+  ]
+}

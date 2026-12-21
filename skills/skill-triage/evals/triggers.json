@@ -1,0 +1,34 @@
+{
+  "should_trigger": [
+    "帮我评估一下「自动生成周报」这个需求值不值得封装成 Agent Skill？",
+    "我想把 SQL 迁移安全评审做成 Skill，先做五维打分和建设决策报告。",
+    "帮我判断这个工作流应该做成 Prompt、Skill、Tool/MCP 还是 Workflow？",
+    "公司内部接口规范检查要不要建新 Skill？先帮我做复用排查和价值评估。",
+    "把定时拉取外部价格表封装成 Skill 划算吗？评估一下 ROI 和能力形态分类。",
+    "帮我评估一个想法：团队代码评审规范值得封装成 Skill 吗，输出 8 项决策报告。",
+    "这个需求是该做 Memory/RAG、Tool/MCP 还是 Agent Skill？请按能力形态分类评估。",
+    "Evaluate whether our database migration checklist is worth building as an Agent Skill.",
+    "Run ROI triage and 5-dimension scoring on turning our release-notes workflow into a Skill.",
+    "Should we classify this requirement as a Prompt, Skill, Tool/MCP, Workflow, or Memory/RAG?",
+    "Before building anything, do a compare-first existing-skill lookup and output a Skill Decision Report.",
+    "Assess frequency, stability, baseline gap, error cost, and audience to decide Build vs Prototype vs Reject.",
+    "Is it worth building a new Agent Skill for live pricing queries, or should we Use Non-Skill?",
+    "Help me triage this workflow idea and decide between Build, Prototype, Patch Existing, or Reject."
+  ],
+  "should_not_trigger": [
+    "帮我直接起草编写一个 SKILL.md 文件和目录脚手架。",
+    "Draft and scaffold a complete SKILL.md with frontmatter and references for my approved linter.",
+    "把已经定好的规范起草编写成 SKILL.md 正文和目录结构。",
+    "Scaffold a new SKILL.md file from this finalized specification.",
+    "刚才执行任务失败了，帮我做一次事后复盘并修补坏掉的规则。",
+    "Run a post-task failure diagnosis and patch the broken instruction causing regressions.",
+    "这次代码生成偏离了预期，事后复盘定位一下问题并修补规则。",
+    "Perform post-task failure diagnosis on last run and apply a targeted patching fix.",
+    "帮我对技能目录做一次定期清理、去重和僵尸文件归档。",
+    "Run periodic catalog pruning and deduplication across our archived directories.",
+    "定期目录清理一下很久没用的旧文件，合并重复条目。",
+    "现在本机安装的 Python 版本号是多少？只输出版本。",
+    "What is the current git status and active branch name?",
+    "常规问答查询：解释一下 TCP 三次握手和四次挥手的区别。"
+  ]
+}
