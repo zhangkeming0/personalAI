@@ -27,7 +27,8 @@
       "version": "2.0.0",
       "source": "./",
       "skills": [
-        "./skills/prompt-backfill"
+        "./skills/prompt-backfill",
+        "./skills/cli-report"
       ]
     }
   ]

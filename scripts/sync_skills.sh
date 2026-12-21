@@ -5,6 +5,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+HERMES_DIR="${HERMES_HOME:-${HOME}/.hermes}"
 MODE="symlink"
 DRY_RUN=0
 FORCE=0
@@ -75,9 +76,14 @@ for skill_dir in "${REPO_ROOT}"/skills/*; do
   [[ -f "${skill_dir}/SKILL.md" ]] || continue
   skill_name="$(basename "$skill_dir")"
 
-    if [[ -d "${HOME}/.hermes/skills" ]]; then
+  # cli-report is scoped strictly to AGY + Hermes (keep OMP native reporting untouched)
+  if [[ "$skill_name" == "cli-report" ]]; then
+    if [[ -d "${HOME}/.gemini/config" ]]; then
+      install_one "$skill_dir" "${HOME}/.gemini/config/skills/${skill_name}"
+    fi
+    if [[ -d "${HERMES_DIR}/skills" ]]; then
       hermes_cat="$(get_hermes_category "${skill_dir}/SKILL.md")"
-      install_one "$skill_dir" "${HOME}/.hermes/skills/${hermes_cat}/${skill_name}"
+      install_one "$skill_dir" "${HERMES_DIR}/skills/${hermes_cat}/${skill_name}"
     fi
     continue
   fi
@@ -85,10 +91,10 @@ for skill_dir in "${REPO_ROOT}"/skills/*; do
   # 1. Antigravity (agy) & omp shared standard directory (~/.agents/skills)
   install_one "$skill_dir" "${HOME}/.agents/skills/${skill_name}"
 
-  # 2. Hermes Agent (~/.hermes/skills/<category>/<skill-name>)
-  if [[ -d "${HOME}/.hermes/skills" ]]; then
+  # 2. Hermes Agent (${HERMES_HOME:-~/.hermes}/skills/<category>/<skill-name>)
+  if [[ -d "${HERMES_DIR}/skills" ]]; then
     hermes_cat="$(get_hermes_category "${skill_dir}/SKILL.md")"
-    install_one "$skill_dir" "${HOME}/.hermes/skills/${hermes_cat}/${skill_name}"
+    install_one "$skill_dir" "${HERMES_DIR}/skills/${hermes_cat}/${skill_name}"
   fi
 
   # 3. Optional dedicated omp agent skills dir (~/.omp/agent/skills)
@@ -106,3 +112,12 @@ for skill_dir in "${REPO_ROOT}"/skills/*; do
     install_one "$skill_dir" "${HOME}/.claude/skills/${skill_name}"
   fi
 done
+
+# 5. Optional cli-report native host adapters (Hermes widget + plugin only)
+CLI_REPORT_ASSETS="${REPO_ROOT}/skills/cli-report/assets"
+if [[ -d "${CLI_REPORT_ASSETS}" && -d "${HERMES_DIR}" ]]; then
+  install_one "${CLI_REPORT_ASSETS}/hermes-cli-report-widget.mjs" "${HERMES_DIR}/tui-widgets/cli-report.mjs"
+  install_one "${CLI_REPORT_ASSETS}/hermes-plugin.yaml" "${HERMES_DIR}/plugins/cli-report/plugin.yaml"
+  install_one "${CLI_REPORT_ASSETS}/hermes-cli-report-plugin.py" "${HERMES_DIR}/plugins/cli-report/__init__.py"
+  echo "[NOTE] Run 'hermes plugins enable cli-report' to activate the Hermes cli-report plugin."
+fi
