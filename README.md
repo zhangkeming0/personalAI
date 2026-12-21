@@ -13,7 +13,8 @@ personalAI/
 │   ├── skill-author/                   # Stage 2: 脚手架 + 渐进式披露 + TDD压测 + 隐私隔离封装
 │   ├── skill-retro/                    # Stage 4a: 会话经验挖掘 + 5类失败归因 + 回归驱动自愈
 │   ├── skill-hygiene/                  # Stage 4b: 遥测僵尸检测 + 碰撞消歧 + 膨胀瘦身 + 过时淘汰
-│   └── prompt-backfill/                # 核心认知 Skill: 10条盲区补全（第一性原理/重定义/对抗审查）
+│   ├── prompt-backfill/                # 核心认知 Skill: 10条盲区补全（第一性原理/重定义/对抗审查）
+│   └── cli-report/                     # Hermes & AGY 零污染最终汇报协议 + 终端/离线 HTML 渲染链
 ├── workflows/
 │   └── skill-lifecycle.md              # 完整生命周期 SOP、状态机与防过度元化铁律
 ├── docs/

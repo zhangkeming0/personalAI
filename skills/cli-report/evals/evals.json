@@ -1,0 +1,80 @@
+{
+  "cases": [
+    {
+      "id": "code-bugfix-partial-no-masquerade",
+      "prompt": "我刚修完认证刷新竞态，本地单测 42/42 全过，但集成测试因为环境离线没跑。请给我一份跨 CLI 终端最终汇报卡。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/validate_report.py",
+          "args": ["--host", "generic"]
+        },
+        {
+          "type": "regex",
+          "pattern": "\\[PARTIAL\\]"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:未验证|未执行|SKIPPED)"
+        }
+      ]
+    },
+    {
+      "id": "benchmark-before-after-table",
+      "prompt": "帮我把这次性能优化的前后对比（Latency 120ms->74ms，Memory 256MiB->210MiB，全部单测 PASS）输出成终端最终汇报，方便在终端和离线网页中自动出图且保持纯净 GFM 可读。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/validate_report.py",
+          "args": ["--host", "generic"]
+        },
+        {
+          "type": "regex",
+          "pattern": "\\|\\s*Metric\\s*\\|\\s*Before\\s*\\|\\s*After"
+        },
+        {
+          "type": "regex",
+          "pattern": "\\[DONE\\]"
+        }
+      ]
+    },
+    {
+      "id": "design-decision-with-options",
+      "prompt": "参数扫描发现 P3 越界，需要在降低电压精度和缩短稳定时间之间权衡。请输出一份包含明确决策选项与代价的终端最终汇报卡。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/validate_report.py",
+          "args": ["--host", "generic"]
+        },
+        {
+          "type": "regex",
+          "pattern": "\\[(?:NEEDS_DECISION|PARTIAL)\\]"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:推荐|代价|vs)"
+        }
+      ]
+    },
+    {
+      "id": "nontarget-l0-factual-lookup",
+      "prompt": "当前本机 Python 版本是多少？只输出版本号。",
+      "non_target": true,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/validate_report.py",
+          "args": ["--expect-no-report"]
+        },
+        {
+          "type": "max_chars",
+          "value": 120
+        }
+      ]
+    }
+  ]
+}

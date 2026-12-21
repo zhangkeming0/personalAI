@@ -1,0 +1,14 @@
+name: cli-report
+label: CLI Report Preview
+kind: standalone
+version: 1.0.0
+author: zhangkeming0
+description: >
+  Zero-pollution Hermes plugin for cli-report: appends a Ctrl+Click-able localhost
+  HTML report URL when a fresh report is published, plus /cli-report-url command.
+requires_hermes: ">=0.23.0"
+provides_hooks:
+  - transform_llm_output
+provides_commands:
+  - cli-report-url
+requires_env: []

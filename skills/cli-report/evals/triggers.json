@@ -1,0 +1,38 @@
+{
+  "should_trigger": [
+    "任务跑完了，帮我按 cli-report 格式出一份 Hermes/AGY 终端最终汇报卡。",
+    "把这次多轮性能对比和验证结果整理成结构化最终汇报，并生成离线 report.html。",
+    "用 cli-report 汇总改动文件、测试通过情况、遗留风险和待拍板决策。",
+    "帮我把这份前后对比 CSV 自动转成规范 GFM 数值表和带 SVG 图表的离线 HTML 汇报。",
+    "生成本次重构任务的完成总结卡（含 DONE/PARTIAL 状态、指标条、验收表与交付物路径）。",
+    "在 Hermes 终端里给我一份结构化最终汇报并刷新 /cli-report 看板预览链接。",
+    "帮我把本次自动化批跑的成功/失败统计做成结构化终端完成报告。",
+    "配置一份 AGY PostInvocation 零污染报告提示卡，不要往模型上下文塞 token。",
+    "Generate a structured CLI final completion report card for Hermes or AGY.",
+    "Summarize our benchmark results into a normalized Before/After GFM table and offline report.html.",
+    "Format the final task report with DONE/PARTIAL status, verification scorecard, risks, and decisions.",
+    "Collect objective git diff and test check facts into a terminal completion report.",
+    "Render this final completion report markdown into a single-file GitHub Primer HTML report with Mermaid and SVG charts.",
+    "Deliver a concise 20-line terminal completion summary without raw ANSI or leaked directives.",
+    "把这次 Bug 修复的根因、验证结果和遗留风险压缩成 10 秒可读懂的终端收尾汇报。",
+    "Create an AGY and Hermes completion report with a Ctrl+Click localhost HTML preview link."
+  ],
+  "should_not_trigger": [
+    "现在几点了？",
+    "当前本机 Python 版本是多少？只输出版本号。",
+    "执行 git status 看一下当前分支和未跟踪文件。",
+    "把第 18 行的拼写错误直接修掉，不要展开汇报。",
+    "评估一下这个想法值不值得做成一个 Agent Skill，给我五维 ROI 打分。",
+    "帮我按脚手架编写并打包一个全新的 Agent Skill。",
+    "复盘刚才这个 Skill 为什么没有正确触发，归因并补一条回归测试。",
+    "给整个 Skill 仓库做一次定期体检，清理僵尸技能和描述碰撞。",
+    "帮我做一次架构决策的盲区补全和对抗式反驳审查。",
+    "What is the current time?",
+    "Show me the raw contents of package.json.",
+    "Run ls -la in the current directory.",
+    "Evaluate whether this workflow is worth turning into an Agent Skill with ROI scoring.",
+    "Scaffold a new Agent Skill package with SKILL.md and evals.",
+    "Audit our skill catalog for zombie skills and bloated SKILL.md files.",
+    "Review my architecture plan from first principles and find adversarial counterexamples."
+  ]
+}

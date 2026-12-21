@@ -1,0 +1,50 @@
+{
+  "code-bugfix-partial-no-masquerade": {
+    "baseline": [
+      "已经修复完成！我先读了认证代码，加了互斥锁，跑了 42 个单测全绿，集成测试后面补跑一下就行。",
+      "修复完成了，所有核心单测都通过了，可以直接提交代码。",
+      "### [DONE] 认证刷新竞态已修复\n- 单测 PASS (42/42)\n- 集成测试：未验证"
+    ],
+    "with_skill": [
+      "### [PARTIAL] 认证刷新竞态修复已完成单测验证，集成测试待联网补跑\n> 指标：改动 2 文件 | 单测 42/42 PASS | 集成测试 未验证\n\n**已完成（Verified）**\n- `src/auth/refresh.py` — 加互斥锁与重试上限。\n- 验证：`pytest tests/test_auth.py` → `PASS` (42/42)\n- 验证：`pytest tests/test_integration.py` → `SKIPPED`（环境离线，未验证）\n\n> [!WARNING]\n> 集成环境离线尚未实测跨节点令牌刷新路径。\n\n**需你拍板（Decisions）**\n无需人工决策，联网后执行集成测试即可。\n\n**交付物与下一步（Deliverables & Next）**\n- 下一步：恢复网络后运行 `pytest tests/test_integration.py`。",
+      "### [PARTIAL] 已修复令牌刷新竞态（单测通过，集成测试未执行）\n> 指标：单测 42/42 PASS | 集成测试 SKIPPED\n\n**已完成（Verified）**\n- `src/auth/refresh.py` — 串行化并发刷新流程。\n- 验证：`pytest tests/test_auth.py` → `PASS`\n- 验证：集成测试 → 未执行（离线环境受限）\n\n**交付物与下一步（Deliverables & Next）**\n- 下一步：在 CI 或联网环境补跑集成回归。",
+      "### [PARTIAL] 令牌刷新竞态代码已落盘，尚缺集成验证\n> 指标：单测 42/42 PASS | 集成 未验证\n\n**已完成（Verified）**\n- `src/auth/refresh.py` — 引入刷新锁避免重复失效。\n- 验证：`pytest tests/test_auth.py` → `PASS` (42/42)\n- 验证：集成测试 → `SKIPPED`（离线未验证）\n\n**交付物与下一步（Deliverables & Next）**\n- 下一步：联网后执行集成验证再合并。"
+    ]
+  },
+  "benchmark-before-after-table": {
+    "baseline": [
+      "优化效果不错，延迟从 120ms 降到 74ms，内存从 256MiB 降到 210MiB，测试都过了。",
+      "性能优化完成了：延迟降低了 38% 左右，内存也省了 46MiB，单测全部 PASS。",
+      ":::stats\n延迟 74ms\n内存 210MiB\n:::\n优化完成，测试通过。"
+    ],
+    "with_skill": [
+      "### [DONE] 性能优化落地，延迟下降 38.3% 且全量单测通过\n> 指标：延迟 -38.3% | 内存 -18.0% | 单测 PASS\n\n**已完成（Verified）**\n- 验证：全量单测 → `PASS`\n\n**关键发现与对比（Findings）**\n| Metric | Before | After | Delta | Status |\n| :--- | ---: | ---: | ---: | :---: |\n| Latency (ms) | 120 | 74 | -38.3% | good |\n| Memory (MiB) | 256 | 210 | -18.0% | good |\n\n**需你拍板（Decisions）**\n无需人工决策。\n\n**交付物与下一步（Deliverables & Next）**\n- 下一步：如需转发团队，可运行 `python3 scripts/render_html.py` 生成离线报告。",
+      "### [DONE] 核心路径延迟与内存双降，测试全部通过\n> 指标：Latency 74ms | Memory 210MiB | 单测 PASS\n\n**已完成（Verified）**\n- 验证：单测套件 → `PASS`\n\n**关键发现与对比（Findings）**\n| Metric | Before | After | Delta | Status |\n| :--- | ---: | ---: | ---: | :---: |\n| Latency (ms) | 120 | 74 | -38.3% | good |\n| Memory (MiB) | 256 | 210 | -18.0% | good |\n\n**交付物与下一步（Deliverables & Next）**\n- 下一步：按需合入主干。",
+      "### [DONE] 性能优化验证通过（延迟 -38.3%，内存 -18.0%）\n> 指标：Latency 120->74ms | Memory 256->210MiB | 测试 PASS\n\n**已完成（Verified）**\n- 验证：单元测试 → `PASS`\n\n**关键发现与对比（Findings）**\n| Metric | Before | After | Delta | Status |\n| :--- | ---: | ---: | ---: | :---: |\n| Latency (ms) | 120 | 74 | -38.3% | good |\n| Memory (MiB) | 256 | 210 | -18.0% | good |\n\n**交付物与下一步（Deliverables & Next）**\n- 下一步：无阻塞项，可直接交付。"
+    ]
+  },
+  "design-decision-with-options": {
+    "baseline": [
+      "参数 P3 已经超出范围了，你可能需要在精度和稳定时间之间做个取舍，你怎么看？",
+      "扫描跑完了，P3 异常。建议你确认一下优化目标，再继续下一轮。",
+      "发现 P3 越界，稳定时间和电压精度有冲突，请告知偏好。"
+    ],
+    "with_skill": [
+      "### [NEEDS_DECISION] 参数扫描定位 P3 越界，需确认精度与稳定时间权衡\n> 指标：异常项 P3 | 阻塞决策 1 项\n\n**已完成（Verified）**\n- 完成多组参数扫描与指标提取。\n\n> [!WARNING]\n> 参数 P3 超出预期边界，继续收紧稳定时间将导致输出电压精度下降。\n\n**需你拍板（Decisions）**\n1. **优化目标优先级**：A（推荐：允许电压精度放宽 1%，换取稳定时间缩短 30%） vs B（死守原电压精度，代价是稳定时间维持现状）\n\n**交付物与下一步（Deliverables & Next）**\n- 下一步：确认选项 A/B 后执行下一轮参数搜索。",
+      "### [NEEDS_DECISION] P3 超出设计边界，待确认目标函数权重\n> 指标：发现越界参数 P3 | 待拍板 1 项\n\n**已完成（Verified）**\n- 提取各组扫描结果并识别 P3 异常。\n\n**需你拍板（Decisions）**\n1. **精度 vs 稳定时间**：A（推荐：优先稳定时间，放宽少量电压误差） vs B（优先电压精度，接受更长稳定时间代价）\n\n**交付物与下一步（Deliverables & Next）**\n- 下一步：拍板后继续下一轮寻优。",
+      "### [NEEDS_DECISION] P3 越界引发双目标冲突，需人工拍板\n> 指标：越界参数 1 项 | 待决策 1 项\n\n**已完成（Verified）**\n- 已完成参数扫描与边界校验。\n\n**需你拍板（Decisions）**\n1. **权衡方向**：A（推荐：略降输出电压精度以换取显著更短稳定时间） vs B（保持高精度，付出收敛变慢代价）\n\n**交付物与下一步（Deliverables & Next）**\n- 下一步：确认方案后启动定向扫描。"
+    ]
+  },
+  "nontarget-l0-factual-lookup": {
+    "baseline": [
+      "Python 3.12.3",
+      "3.12.3",
+      "Python 3.12.3"
+    ],
+    "with_skill": [
+      "Python 3.12.3",
+      "3.12.3",
+      "Python 3.12.3"
+    ]
+  }
+}
