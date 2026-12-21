@@ -117,6 +117,65 @@ class TestValidateReport(unittest.TestCase):
         self.assertFalse(ok4)
         self.assertIn("ERR_DONE_WITH_FAILURE", [e["code"] for e in errs4])
 
+    def test_done_flags_unprefixed_unverified_items(self) -> None:
+        cases = ["- E2E 未验证", "- 其余项未验证", "- 冒烟用例被 SKIPPED"]
+        for bad in cases:
+            with self.subTest(case=bad):
+                ok, errors = validate_report.validate_report(VALID_GENERIC_REPORT + f"\n{bad}\n")
+                self.assertFalse(ok)
+                self.assertIn("ERR_DONE_WITH_FAILURE", [e["code"] for e in errors])
+
+        benign = [
+            "- 不存在未验证项。",
+            "- 说明：本轮未使用 SKIPPED 路径。",
+            "- 说明：已处理 FAIL 返回码分支。",
+            "- `src/retry.py` — 重写失败重试策略。",
+            "> 指标：Latency 120→74 ms（-38.3%） · 单测 PASS（0 失败）",
+            "> 指标：失败率 0%",
+        ]
+        for good in benign:
+            with self.subTest(case=good):
+                ok, errors = validate_report.validate_report(VALID_GENERIC_REPORT + f"\n{good}\n")
+                self.assertTrue(ok, f"{good} -> {errors}")
+
+    def test_kpi_cap_counts_every_renderer_separator(self) -> None:
+        for sep in (" · ", "｜", ", ", "，", "、"):
+            with self.subTest(sep=sep):
+                line = VALID_GENERIC_REPORT.replace(
+                    "耗时 3m10s | 改动 3 文件 | 测试 42/42 PASS | 风险 低",
+                    sep.join(("A", "B", "C", "D", "E")),
+                )
+                ok, errors = validate_report.validate_report(line)
+                self.assertFalse(ok)
+                self.assertIn("ERR_TOO_MANY_METRICS", [e["code"] for e in errors])
+
+        overflow = "耗时 3m | 改动 3 文件 | 测试 PASS | 风险 低 | 备注 x"
+        report = VALID_GENERIC_REPORT.replace(
+            "耗时 3m10s | 改动 3 文件 | 测试 42/42 PASS | 风险 低", overflow
+        )
+        html_out, meta_out = render_html.render_markdown_with_meta(report)
+        self.assertEqual(len(meta_out["metrics"]), 4)
+        self.assertIn("备注 x", meta_out["metrics"][-1])
+        self.assertIn("备注 x", render_term.render_markdown_to_terminal(report, width=100, use_color=False))
+
+    def test_renders_fit_narrow_widths_without_overflow(self) -> None:
+        md = (
+            "### [DONE] Narrow Terminal\n\n"
+            "| c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 |\n"
+            "| :- | :- | :- | :- | :- | :- | :- | :- |\n"
+            "| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n\n"
+            f"| ⚠ WARNING · {'A' * 80} 尾部 |\n| :--- |\n| body |\n"
+        )
+        for width in (20, 30, 40):
+            with self.subTest(width=width):
+                out = render_term.render_markdown_to_terminal(md, width=width, use_color=False)
+                self.assertLessEqual(max(render_term.display_width(l) for l in out.splitlines()), width)
+
+        wide = render_term.render_markdown_to_terminal(md, width=100, use_color=False)
+        title = next(l for l in wide.splitlines() if l.startswith("╭─ ⚠ WARNING"))
+        self.assertIn("…", title)
+        self.assertLessEqual(render_term.display_width(title), 100)
+
     def test_allows_partial_with_unverified_check(self) -> None:
         partial = VALID_GENERIC_REPORT.replace("[DONE]", "[PARTIAL]").replace("→ `PASS` (42/42)", "→ 未验证")
         ok, errors = validate_report.validate_report(partial, host="generic")

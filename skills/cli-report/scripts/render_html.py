@@ -32,7 +32,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import report_server  # noqa: E402
-from validate_report import split_kpi_items  # noqa: E402
+from validate_report import split_kpi_for_render  # noqa: E402
 import xml.etree.ElementTree as ET  # noqa: E402
 
 STATUS_RE = re.compile(r"^\s{0,3}#{1,3}\s+\[(DONE|PARTIAL|BLOCKED|NEEDS_DECISION)\]\s+(.+)$")
@@ -460,8 +460,7 @@ def render_markdown_with_meta(
         # Metrics blockquote -> KPI cards (unified splitter with validate_report & render_term)
         mm = METRICS_RE.match(line)
         if mm:
-            parts = split_kpi_items(mm.group(1))
-            kpi_cards.extend(parts[:4])
+            kpi_cards.extend(split_kpi_for_render(mm.group(1)))
             i += 1
             continue
 
