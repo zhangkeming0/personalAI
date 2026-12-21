@@ -21,7 +21,8 @@ personalAI/
 │   ├── multi-agent-sync.md             # Hermes / agy / omp 加载映射与私有 Overlay 隔离规范
 │   ├── initial-skill-gate-prompt-backfill-design.md  # 初始底座与 prompt-backfill 架构设计文档
 │   ├── 4-stage-meta-skill-design.md    # 4-Stage Meta-Skill 生命周期架构设计文档
-│   └── cli-report-design.md            # cli-report 零污染最终汇报架构设计文档
+│   ├── cli-report-design.md            # cli-report 零污染最终汇报架构设计文档
+│   └── review-2026-12-21.md            # 全提交审查报告 + cli-report A/B 实测
 ├── tools/
 │   └── skill-gate/                     # 独立零依赖 L1-L4 本地闸门与 CI 评估引擎
 ├── scripts/
@@ -62,6 +63,24 @@ git config core.hooksPath .githooks
 | 提交前体检、跨库碰撞检测、路由/行为评测 | `tools/skill-gate` | `tools/skill-gate/skill-gate check-repo / route-eval / eval` |
 | 会话结束沉淀经验，或 Skill 失败后归因修复 | `skill-retro` | `skills/skill-retro/scripts/check_retro_output.py` |
 | 定期体检清理僵尸/膨胀/重叠/过时 Skill | `skill-hygiene` | `skills/skill-hygiene/scripts/usage_audit.py` |
+
+---
+
+## 质量现状与实测
+
+最近一次全提交审查与 cli-report 的 A/B 实测见 [`docs/review-2026-12-21.md`](docs/review-2026-12-21.md)。
+
+| 指标 | 结果 |
+| :--- | :--- |
+| 审查范围 | 5 个提交（`a292cfa` / `c9b4602` / `a1a58c8` / `25ffdf3` / `648dece`） |
+| 单测总量 | `skill-gate` 10 + `prompt-backfill` 6 + triage 10 + author 8 + retro 12 + hygiene 9 + cli-report 29（合计 84） |
+| cli-report A/B | baseline 51.0% → with-skill 96.7%（8 用例 × 3 次，7 维客观评分） |
+| A/B 延迟代价 | system 前缀 +15.7×，中位耗时 11.84s → 62.02s |
+| 已闭环缺陷 | `sync_skills.sh` 语法、`--strict` 退出码不一致、`--force` 残留、`--now` 未透传、五维未重算、KPI 绕过、窄终端溢出、Tier 2 误路由 |
+| Tier 2 路由 | 6 个技能全部 F1 1.000（修复前 `cli-report` 0.938、`prompt-backfill` 0.933） |
+| 待处理缺陷 | 双语注入规则、原始 C1 字节、Windows 路径校验、marketplace 分组隔离 |
+
+> A/B 测的是**提示词契约一致性**：baseline 臂被限制为不能运行工具，其分数不代表真实在线收益，实际差距应小于表中数值。
 
 ---
 
