@@ -16,7 +16,7 @@
 - **目标宿主（仅 2 个）**：**`Hermes`** 与 **`AGY`（Antigravity CLI）**。
 - **显式排除（零侵入）**：**`OMP`**（保留其自身原生的 `auto-graph` + `:::` + `colorfulMarkdown` 渲染体验）以及其他共享 `$HOME/.agents/skills/` 的 CLI。
 - **分层按需演进**：L0/L1 保持零脚本开销（仅纯净 GFM 骨架），L2 渲染与本地预览中心（HTML/SVG/Mermaid/dot + `127.0.0.1` 预览 Hub + `Hermes`/`AGY` 适配器）均按需求逐步演进并完全解耦为可选工具，未触发 L2 时不会引入任何运行时负担。
-- **隔离机制**：[sync_skills.sh](../../../scripts/sync_skills.sh) 对 `cli-report` 做物理分流，**绝不写入 `$HOME/.agents/skills/`**，仅安装至：
+- **隔离机制**：[sync_skills.sh](../scripts/sync_skills.sh) 对 `cli-report` 做物理分流，**绝不写入 `$HOME/.agents/skills/`**，仅安装至：
   - `AGY` 独占路径：`$HOME/.gemini/config/skills/cli-report`
   - `Hermes` 独占路径：`$HERMES_HOME/skills/software-development/cli-report`、`$HERMES_HOME/tui-widgets/cli-report.mjs`、`$HERMES_HOME/plugins/cli-report/`（插件需显式执行 `hermes plugins enable cli-report` 激活）
 
@@ -40,7 +40,7 @@ flowchart TD
 
 | 层级 | 模块文件 | 核心职责 |
 | :--- | :--- | :--- |
-| **L1 协议与参考** | `SKILL.md`、`references/host-profiles.md`、`references/task-recipes.md`、`references/design-doc.md` | L0/L1/L2 触发边界、7 条防污染硬契约、6 类任务视觉配方、私有 `$SKILL_OVERLAY_DIR` 挂载点 |
+| **L1 协议与参考** | `skills/cli-report/SKILL.md`、`references/host-profiles.md`、`references/task-recipes.md`、`docs/cli-report-design.md` | L0/L1/L2 触发边界、7 条防污染硬契约、6 类任务视觉配方、私有 `$SKILL_OVERLAY_DIR` 挂载点与架构设计文档 |
 | **L2 采集与门禁** | `scripts/collect_facts.py`、`scripts/validate_report.py` | 消除模型手抄幻觉（`git diff --numstat`、CSV 自动计算 `Before/After` `Delta%`、验收表）；确定性拦截 `DONE` 伪装、ANSI、XML 泄漏与 KPI 超限 |
 | **L3 终端与网页渲染** | `scripts/render_term.py`、`scripts/render_html.py`、`scripts/report_server.py` | 零第三方依赖双端渲染：终端侧内容自适应圆角表 + 彩色边框卡片 + 双向 Unicode 条图；网页侧 GitHub Primer 浅/深主题 + 自适应表 + 卡片 Alert + 纯 SVG Auto-Graph + Mermaid v11 本地离线渲染（缩放/源码切换/主题联动）+ Graphviz `dot` 内联 SVG + `127.0.0.1` 预览 Hub |
 | **L4 宿主适配** | `scripts/agy_post_invocation_card.py`、`assets/hermes-cli-report-widget.mjs`、`assets/hermes-plugin.yaml`、`assets/hermes-cli-report-plugin.py` | 通过 `$CLI_REPORT_DIR/latest.json` 与 `index.json` 解耦通信；`AGY` 利用 `metadata.user_markdown`（`systemMessage: ""`，0 Token 上下文注入）；`Hermes` 提供 0-Token 热加载 `/cli-report` 看板与可选 CLI-only 链接追加插件 |
@@ -92,5 +92,5 @@ node --check skills/cli-report/assets/hermes-cli-report-widget.mjs
 ./tools/skill-gate/skill-gate check skills/cli-report --config .skill-gate.json --visibility public --strict
 ./tools/skill-gate/skill-gate route-eval skills/cli-report --repo skills --min-f1 0.85
 ./tools/skill-gate/skill-gate eval skills/cli-report --replay skills/cli-report/evals/replay.json --runs 3 --k 3 --min-lift 0.10
-./tools/skill-gate/skill-gate check-repo skills --config .skill-gate.json --visibility public
+./tools/skill-gate/skill-gate check-repo skills --config .skill-gate.json --visibility public --min-score 75 --strict --fail-on-collision
 ```

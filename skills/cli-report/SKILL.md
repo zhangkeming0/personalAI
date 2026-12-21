@@ -70,7 +70,7 @@ metadata:
 
 ## 按需懒加载参考、适配器资产与私有覆盖层
 
-- **架构设计文档与评审 ADR（四层架构、关键取舍、安全防污染不变量与复现命令）**：见 [`references/design-doc.md`](references/design-doc.md)。
+- **架构设计文档与评审 ADR（四层架构、关键取舍、安全防污染不变量与复现命令）**：见 [`docs/cli-report-design.md`](../../docs/cli-report-design.md)。
 - **`Hermes` 与 `AGY` 宿主适配及防污染指南（含安装路径隔离，不侵入 `OMP`）**：见 [`references/host-profiles.md`](references/host-profiles.md)。
 - **6 类任务视觉配方与反合理化表（代码、Bug、性能对比、架构设计、自动化批跑、调研）**：见 [`references/task-recipes.md`](references/task-recipes.md)。
 - **即用型 `Hermes` 适配器资产**：`assets/hermes-cli-report-widget.mjs`、`assets/hermes-plugin.yaml`、`assets/hermes-cli-report-plugin.py`。

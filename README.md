@@ -18,7 +18,10 @@ personalAI/
 ├── workflows/
 │   └── skill-lifecycle.md              # 完整生命周期 SOP、状态机与防过度元化铁律
 ├── docs/
-│   └── multi-agent-sync.md             # Hermes / agy / omp 加载映射与私有 Overlay 隔离规范
+│   ├── multi-agent-sync.md             # Hermes / agy / omp 加载映射与私有 Overlay 隔离规范
+│   ├── initial-skill-gate-prompt-backfill-design.md  # 初始底座与 prompt-backfill 架构设计文档
+│   ├── 4-stage-meta-skill-design.md    # 4-Stage Meta-Skill 生命周期架构设计文档
+│   └── cli-report-design.md            # cli-report 零污染最终汇报架构设计文档
 ├── tools/
 │   └── skill-gate/                     # 独立零依赖 L1-L4 本地闸门与 CI 评估引擎
 ├── scripts/
