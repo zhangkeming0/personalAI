@@ -93,6 +93,7 @@ def format_github_annotations(reports: list[SkillReport], base_dir: Path | None 
 def format_markdown_summary(
     reports: list[SkillReport],
     collisions: list[dict[str, Any]] | None = None,
+    strict: bool = False,
 ) -> str:
     passed = sum(1 for r in reports if r.passed)
     lines = [
@@ -121,6 +122,12 @@ def format_markdown_summary(
         ])
         for c in collisions[:20]:
             lines.append(f"| `{c['skill_a']}` | `{c['skill_b']}` | {c['similarity']:.3f} | {c['severity']} |")
+
+    if strict:
+        lines.extend([
+            "",
+            "> **Strict mode**: any WARN finding is treated as a failure; rows above already reflect that.",
+        ])
 
     lines.extend([
         "",

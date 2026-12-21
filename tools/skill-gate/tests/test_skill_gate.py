@@ -296,6 +296,32 @@ class TestSkillGate(unittest.TestCase):
             rep = evaluate_skill_static(sdir, visibility="public")
             self.assertIn("REF001", {f.rule_id for f in rep.findings})
 
+    def test_strict_gate_keeps_exit_code_and_summary_consistent(self) -> None:
+        from skill_gate.cli import main as cli_main
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sdir = self._make_good_skill(root)
+            (sdir / "evals" / "triggers.json").unlink()
+            (sdir / "evals" / "evals.json").unlink()
+            (sdir / "references" / "orphan.md").write_text("orphan\n", encoding="utf-8")
+            summary = root / "summary.md"
+
+            rc_lenient = cli_main(["check-repo", tmp, "--visibility", "public"])
+            self.assertEqual(rc_lenient, 0, "WARN-only findings must not fail a non-strict run")
+
+            rc_strict = cli_main(
+                ["check-repo", tmp, "--visibility", "public", "--strict", "--summary-file", str(summary)]
+            )
+            self.assertEqual(rc_strict, 1, "--strict must fail on WARN findings")
+            text = summary.read_text(encoding="utf-8")
+            self.assertIn("**Failed:** 1", text)
+            self.assertIn("Strict mode", text)
+            self.assertNotIn("`demo-skill` | **PASS**", text)
+
+            rc_check = cli_main(["check", str(sdir), "--visibility", "public", "--strict"])
+            self.assertEqual(rc_check, 1, "check --strict must match the FAIL it prints")
+
 
 if __name__ == "__main__":
     unittest.main()

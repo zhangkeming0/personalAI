@@ -102,6 +102,12 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     report = evaluate_skill_static(skill_dir, visibility=args.visibility, config=cfg)
 
+    strict_hits = []
+    if args.strict:
+        strict_hits = [f for f in report.findings if f.severity.value in ("BLOCKER", "ERROR", "WARN")]
+        if strict_hits:
+            report.passed = False
+
     if args.format == "json":
         print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
     elif args.format == "sarif":
@@ -117,8 +123,6 @@ def cmd_check(args: argparse.Namespace) -> int:
             target_stream = sys.stderr if args.format in ("json", "sarif") else sys.stdout
             print(ann, file=target_stream)
 
-    if args.strict and any(f.severity.value in ("BLOCKER", "ERROR", "WARN") for f in report.findings):
-        return 1
     return 0 if report.passed else 1
 
 
@@ -150,6 +154,17 @@ def cmd_check_repo(args: argparse.Namespace) -> int:
         if not args.no_collisions
         else []
     )
+
+    strict_hits: list[tuple[str, Any]] = []
+    if args.strict:
+        for r in reports:
+            hits = [
+                f for f in r.findings
+                if f.severity.value in ("BLOCKER", "ERROR", "WARN")
+            ]
+            if hits:
+                r.passed = False
+                strict_hits.extend((r.skill_name, f) for f in hits)
 
     if args.format == "json":
         payload = {
@@ -198,11 +213,18 @@ def cmd_check_repo(args: argparse.Namespace) -> int:
             target_stream = sys.stderr if args.format in ("json", "sarif") else sys.stdout
             print(ann, file=target_stream)
 
+    if strict_hits and args.format == "terminal":
+        print("-" * 78)
+        print(f"Strict gate blocks ({len(strict_hits)}) — --strict treats WARN as failure:")
+        for skill_name, f in strict_hits:
+            loc = f"{f.file}:{f.line}" if f.line else f.file
+            print(f"  [{f.severity.value}] {skill_name} {f.rule_id} {loc}: {f.message}")
+
     if args.summary_file:
         sum_path = Path(args.summary_file)
         sum_path.parent.mkdir(parents=True, exist_ok=True)
         sum_path.write_text(
-            format_markdown_summary(reports, collisions=collisions),
+            format_markdown_summary(reports, collisions=collisions, strict=args.strict),
             encoding="utf-8",
         )
 
@@ -215,10 +237,6 @@ def cmd_check_repo(args: argparse.Namespace) -> int:
         )
 
     any_failed = any(not r.passed for r in reports)
-    if args.strict and any(
-        f.severity.value in ("BLOCKER", "ERROR", "WARN") for r in reports for f in r.findings
-    ):
-        any_failed = True
     if args.fail_on_collision and any(c["severity"] == "ERROR" for c in collisions):
         any_failed = True
     return 1 if any_failed else 0
