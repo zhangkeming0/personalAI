@@ -25,23 +25,42 @@ FENCED_CODE_RE = re.compile(r"(?:```.*?```|~~~.*?~~~)", re.DOTALL)
 BACKFILL_HEADER_RE = re.compile(r"(?:^|\n)\s*>?\s*\*\*补充（你未提但影响结论）\*\*[：:]?")
 BACKFILL_HEADER_ANY_RE = re.compile(r"(?:^|\n)\s*>?\s*(?:\*\*)?补充（你未提但影响结论）(?:\*\*)?[：:]?")
 FULL_COVERAGE_RE = re.compile(r"这几点你都覆盖了")
+FULL_STOP_RE = re.compile(r"这几点你都覆盖了[，,]\s*我没补充")
 NEG_BEFORE_RE = re.compile(r"(?:不认为|并非|不是|并不是|没有|并未|尚未|未必|不确定|是否|能否|难道)\s*$")
 NEG_AFTER_RE = re.compile(r"^\s*(?:吗|么|\?|？|才怪|是不对的|并不成立)")
-ITEM_LINE_RE = re.compile(r"^(\s*(?:>\s*)?)(?:[-*•]|\d+[.)、])\s+\S+")
+ITEM_LINE_RE = re.compile(
+    r"^(\s*(?:>\s*)?)"
+    r"(?:"
+    r"[-*•]\s+\S+"
+    r"|(?:\*\*)?(?:"
+    r"\d+[.)]\s+\S+"
+    r"|\d+[.)]\*\*\s*\S+"
+    r"|\d+、\s*\S+"
+    r"|\d+：\s*\S+"
+    r"|\d+:\s+\S+"
+    r"|#\d+(?:\s|[.)、：:（(]|\*\*)"
+    r"|[①-⑩]\s*\S+"
+    r")"
+    r")"
+)
 
 
 def _strip_fenced(text: str) -> str:
     return FENCED_CODE_RE.sub("", text)
 
 
-def _find_affirmative_full_coverage(text: str) -> re.Match[str] | None:
-    for m in FULL_COVERAGE_RE.finditer(text):
+def _find_affirmative_match(pattern: re.Pattern[str], text: str) -> re.Match[str] | None:
+    for m in pattern.finditer(text):
         prefix = text[max(0, m.start() - 24) : m.start()]
         suffix = text[m.end() : min(len(text), m.end() + 16)]
         if NEG_BEFORE_RE.search(prefix) or NEG_AFTER_RE.search(suffix):
             continue
         return m
     return None
+
+
+def _find_affirmative_full_coverage(text: str) -> re.Match[str] | None:
+    return _find_affirmative_match(FULL_COVERAGE_RE, text)
 
 
 def _count_top_level_items(lines: list[str]) -> int:
@@ -67,6 +86,7 @@ def check_response(text: str, expect_no_backfill: bool = False) -> tuple[bool, l
     header_match = BACKFILL_HEADER_RE.search(cleaned)
     header_any_match = BACKFILL_HEADER_ANY_RE.search(cleaned)
     full_cov_match = _find_affirmative_full_coverage(cleaned)
+    full_stop_match = _find_affirmative_match(FULL_STOP_RE, cleaned)
 
     if expect_no_backfill:
         if header_any_match is not None:
@@ -77,14 +97,14 @@ def check_response(text: str, expect_no_backfill: bool = False) -> tuple[bool, l
             {"mode": "no_backfill_expected", "has_backfill": header_any_match is not None},
         )
 
-    if header_match is None and full_cov_match is None:
+    if header_any_match is None and full_cov_match is None:
         errors.append(
             "Missing explicit backfill marker ('> **补充（你未提但影响结论）**') "
             "or full-coverage declaration ('这几点你都覆盖了')"
         )
         return False, errors, {"mode": "backfill_expected", "item_count": 0}
 
-    if header_match is None and full_cov_match is not None:
+    if header_any_match is None and full_cov_match is not None:
         prefix = cleaned[: full_cov_match.start()].strip()
         if len(prefix) < 10:
             errors.append(
@@ -94,7 +114,19 @@ def check_response(text: str, expect_no_backfill: bool = False) -> tuple[bool, l
             return False, errors, {"mode": "full_coverage_declared", "prefix_chars": len(prefix), "item_count": 0}
         return True, [], {"mode": "full_coverage_declared", "prefix_chars": len(prefix), "item_count": 0}
 
-    assert header_match is not None
+    assert header_any_match is not None
+    if full_stop_match is not None:
+        errors.append(
+            "Contradictory output: full-stop declaration ('这几点你都覆盖了，我没补充') "
+            "cannot coexist with a backfill block"
+        )
+
+    if header_match is None:
+        errors.append(
+            "Backfill header must use explicit bold format ('> **补充（你未提但影响结论）**')"
+        )
+        return False, errors, {"mode": "backfill_present", "item_count": 0}
+
     # Verify main answer precedes backfill block
     prefix = cleaned[: header_match.start()].strip()
     if len(prefix) < 15:
@@ -103,13 +135,31 @@ def check_response(text: str, expect_no_backfill: bool = False) -> tuple[bool, l
             "backfill must not replace the primary answer"
         )
 
-    # Count top-level backfilled items after header (up to next top-level heading if any)
+    # Bound backfill tail cleanly:
+    # - Quoted header ('> ...'): continue through blockquoted lines (including '> ###'),
+    #   stop at the first non-empty line that does not start with '>'.
+    # - Unquoted header: stop at the next top-level '#' / '##' heading.
+    header_line = header_match.group(0).lstrip("\r\n")
+    is_quoted = header_line.lstrip().startswith(">")
     tail = cleaned[header_match.end() :]
+    header_rest, _, after_header = tail.partition("\n")
     tail_lines: list[str] = []
-    for line in tail.splitlines():
-        if re.match(r"^#{1,3}\s+", line):
-            break
-        tail_lines.append(line)
+    if header_rest.strip():
+        tail_lines.append(header_rest)
+    if is_quoted:
+        for line in after_header.splitlines():
+            stripped_line = line.lstrip()
+            if not stripped_line:
+                tail_lines.append(line)
+                continue
+            if not stripped_line.startswith(">"):
+                break
+            tail_lines.append(line)
+    else:
+        for line in after_header.splitlines():
+            if re.match(r"^#{1,2}\s+", line):
+                break
+            tail_lines.append(line)
 
     item_count = _count_top_level_items(tail_lines)
     # Support single-paragraph inline backfill (no bullet list) as 1 item
