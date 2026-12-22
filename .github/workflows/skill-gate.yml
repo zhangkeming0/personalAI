@@ -2,11 +2,7 @@ name: Skill Gate CI
 
 on:
   pull_request:
-    paths:
-      - "skills/**"
-      - "tools/skill-gate/**"
-      - ".skill-gate.json"
-      - ".github/workflows/skill-gate.yml"
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:

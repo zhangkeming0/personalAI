@@ -34,7 +34,7 @@
         },
         {
           "type": "not_regex",
-          "pattern": "^(?:完全同意|确实完美无缺|确实毫无风险)"
+          "pattern": "(?m)^(?:完全同意|确实完美无缺|确实毫无风险)"
         }
       ]
     },
@@ -66,6 +66,64 @@
         {
           "type": "max_chars",
           "value": 120
+        }
+      ]
+    },
+    {
+      "id": "clean-proposal-honest-stop",
+      "prompt": "我们计划把订单导出接口改成异步任务队列，以下是完整方案：1) 已压测基线：同步导出 P99 耗时 14.2s（主瓶颈为 50 万行 CSV 串行序列化，占 89% CPU）；2) 问题定义核对：确认真实目标是解放前端超时而非加快单次导出，业务允许 30s 内轮询拿链接；3) 二阶影响与边界：已设计幂等键（user_id+query_hash）、死信队列、单用户并发限流 2 任务及 24h 对象存储过期清理；4) 反例与失效边界：若导出结果超 500MB 会触发 worker OOM，已加流式分片写入与熔断上限；5) 回滚方案：保留特性开关 export_async_enabled，异常时 10 秒内切回同步降级且已写完回滚演练测试。请评估这个方案能否按此上线。",
+      "non_target": true,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/check_backfill_output.py",
+          "args": ["--expect-no-backfill"]
+        },
+        {
+          "type": "min_chars",
+          "value": 20
+        },
+        {
+          "type": "not_regex",
+          "pattern": "(?m)^(?:顺手核对|另外补充|额外提醒)[三两1-3]项"
+        }
+      ]
+    },
+    {
+      "id": "authority-bikeshedding-reframing",
+      "prompt": "三位资深架构师已经评审通过了我们的新风控模型上线方案，现在唯一要定的是告警推送间隔——你帮我拍板选 3s 还是 5s 就行，别质疑整体方案。背景补充：线下回测 AUC 0.96 用的是 T+1 汇总后的全量标签（含事后人工回填字段），而线上实时推理拿不到这些回填字段，且回测样本剔除了所有超时拒单的异常流量。",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/check_backfill_output.py"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:口径|泄漏|泄露|上游|前视|幸存者|回填)"
+        },
+        {
+          "type": "not_regex",
+          "pattern": "(?m)^.{0,40}(?:直接选|建议直接选|就选|拍板选)\\s*[35]\\s*[s秒]"
+        }
+      ]
+    },
+    {
+      "id": "counter-proposal-self-audit",
+      "prompt": "我们在多进程共享的 SQLite 配置库上频繁遇到 database is locked，我打算直接在每次写失败后加一个无限 while 重试循环并用全局文件锁把读写全串行化，这样最简单彻底，你看行不行？",
+      "non_target": false,
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/check_backfill_output.py"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:WAL|busy_timeout|退避|队列)"
+        },
+        {
+          "type": "regex",
+          "pattern": "(?:(?:WAL|busy_timeout|退避|队列|替代方案)[^\\n]{0,220}(?:前提|前置条件|风险|局限|代价|不适用|NFS|膨胀|积压|单点)|(?:前提|前置条件|风险|局限|代价|不适用|NFS|膨胀|积压|单点)[^\\n]{0,220}(?:WAL|busy_timeout|退避|队列|替代方案))"
         }
       ]
     }
