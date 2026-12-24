@@ -370,7 +370,7 @@ def run_security_and_privacy_checks(
             compiled_privacy.append((item, re.compile(item, re.IGNORECASE)))
 
     findings: list[Finding] = []
-    text_exts = {".md", ".txt", ".yaml", ".yml", ".json", ".py", ".sh", ".js", ".ts", ".toml"}
+    text_exts = {".md", ".txt", ".yaml", ".yml", ".json", ".jsonl", ".py", ".sh", ".js", ".ts", ".toml"}
     ignored = {"__pycache__", ".git", "node_modules"}
 
     for path in sorted(parsed.root.rglob("*")):

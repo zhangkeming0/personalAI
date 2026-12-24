@@ -162,56 +162,18 @@ def _invoke_runner(
     return proc.stdout, elapsed
 
 
-def run_behavioral_eval(
+def _evaluate_suite_cases(
+    *,
     skill_dir: Path,
-    evals_path: Path | None = None,
-    runner_cmd: str | None = None,
-    replay_path: Path | None = None,
-    model_id: str = "unspecified-model",
-    temperature: float = 0.0,
-    runs: int = 1,
-    k: int = 1,
-    min_lift: float = 0.0,
-    max_neg_transfer: float = 0.02,
+    cases: list[dict[str, Any]],
+    runner_cmd: str | None,
+    replay_data: dict[str, Any],
+    runs: int,
+    k: int,
+    min_lift: float,
+    max_neg_transfer: float,
+    redacted: bool = False,
 ) -> dict[str, Any]:
-    """Execute Tier 3 With-Skill vs Baseline behavioral evaluation."""
-    if runs < 1:
-        raise ValueError(f"--runs must be >= 1, got {runs}")
-    if k < 1:
-        raise ValueError(f"--k must be >= 1, got {k}")
-    if k > runs:
-        raise ValueError(f"--k ({k}) must be <= --runs ({runs})")
-    if runner_cmd and replay_path is not None:
-        raise ValueError("Cannot specify both --runner-cmd and --replay simultaneously.")
-
-    epath = evals_path or (skill_dir / "evals" / "evals.json")
-    if not epath.is_file():
-        raise FileNotFoundError(f"Behavioral eval suite not found: {epath}")
-
-    suite = json.loads(epath.read_text(encoding="utf-8"))
-    if isinstance(suite, list):
-        cases: list[dict[str, Any]] = suite
-    elif isinstance(suite, dict):
-        cases = list(suite.get("cases") or [])
-    else:
-        raise ValueError(f"Invalid evals.json root type: {type(suite).__name__}")
-
-    if not cases:
-        raise ValueError(f"Behavioral eval suite has no test cases: {epath}")
-    if not any(not bool(c.get("non_target", False)) for c in cases):
-        raise ValueError(f"Behavioral eval suite must contain at least one target case: {epath}")
-
-    replay_data: dict[str, Any] = {}
-    if replay_path is not None:
-        if not replay_path.is_file():
-            raise FileNotFoundError(f"Replay fixture not found: {replay_path}")
-        loaded_replay = json.loads(replay_path.read_text(encoding="utf-8"))
-        if not isinstance(loaded_replay, dict):
-            raise ValueError(f"Replay fixture must be a JSON object: {replay_path}")
-        replay_data = loaded_replay
-    elif runner_cmd is None:
-        raise ValueError("Must provide either --runner-cmd or --replay for Tier 3 behavioral eval.")
-
     skill_md = skill_dir / "SKILL.md"
     target_with = target_base = target_total = 0
     nontarget_with = nontarget_base = nontarget_total = 0
@@ -232,9 +194,9 @@ def run_behavioral_eval(
         with_passes = 0
         base_details: list[dict[str, Any]] = []
         with_details: list[dict[str, Any]] = []
+        failed_assertion_types: list[str] = []
 
         for r_idx in range(runs):
-            # Baseline output
             if runner_cmd:
                 b_out, b_sec = _invoke_runner(runner_cmd, prompt, None, cid, r_idx)
                 w_out, w_sec = _invoke_runner(runner_cmd, prompt, skill_md, cid, r_idx)
@@ -278,9 +240,15 @@ def run_behavioral_eval(
             else:
                 chars_with_fail += len(w_out)
                 with_fail_runs += 1
+                for assertion, (ok, _) in zip(assertions, w_res):
+                    if not ok:
+                        atype = str(assertion.get("type", "unknown"))
+                        if atype not in failed_assertion_types:
+                            failed_assertion_types.append(atype)
 
-            base_details.append({"run": r_idx, "passed": b_ok, "chars": len(b_out), "sec": round(b_sec, 2), "checks": [m for _, m in b_res]})
-            with_details.append({"run": r_idx, "passed": w_ok, "chars": len(w_out), "sec": round(w_sec, 2), "checks": [m for _, m in w_res]})
+            if not redacted:
+                base_details.append({"run": r_idx, "passed": b_ok, "chars": len(b_out), "sec": round(b_sec, 2), "checks": [m for _, m in b_res]})
+                with_details.append({"run": r_idx, "passed": w_ok, "chars": len(w_out), "sec": round(w_sec, 2), "checks": [m for _, m in w_res]})
 
         if is_nontarget:
             nontarget_total += runs
@@ -291,18 +259,36 @@ def run_behavioral_eval(
             target_base += base_passes
             target_with += with_passes
 
-        case_reports.append(
-            {
+        if redacted:
+            report_entry: dict[str, Any] = {
                 "id": cid,
                 "non_target": is_nontarget,
                 "baseline_pass_rate": round(base_passes / runs, 4),
                 "with_skill_pass_rate": round(with_passes / runs, 4),
                 "pass_at_k": round(compute_pass_at_k(runs, with_passes, min(k, runs)), 4),
                 "pass_pow_k": round(compute_pass_pow_k(runs, with_passes, min(k, runs)), 4),
-                "baseline_runs": base_details,
-                "with_skill_runs": with_details,
+                "failed_assertion_types": failed_assertion_types,
             }
-        )
+            if isinstance(case.get("category"), str) and case["category"].strip():
+                report_entry["category"] = case["category"].strip()
+            if isinstance(case.get("tags"), list):
+                report_entry["tags"] = [str(t) for t in case["tags"]]
+            if failed_assertion_types and isinstance(case.get("redacted_hint"), str) and case["redacted_hint"].strip():
+                report_entry["redacted_hint"] = case["redacted_hint"].strip()
+            case_reports.append(report_entry)
+        else:
+            case_reports.append(
+                {
+                    "id": cid,
+                    "non_target": is_nontarget,
+                    "baseline_pass_rate": round(base_passes / runs, 4),
+                    "with_skill_pass_rate": round(with_passes / runs, 4),
+                    "pass_at_k": round(compute_pass_at_k(runs, with_passes, min(k, runs)), 4),
+                    "pass_pow_k": round(compute_pass_pow_k(runs, with_passes, min(k, runs)), 4),
+                    "baseline_runs": base_details,
+                    "with_skill_runs": with_details,
+                }
+            )
 
     p_base = target_base / target_total if target_total > 0 else 0.0
     p_with = target_with / target_total if target_total > 0 else 0.0
@@ -330,15 +316,6 @@ def run_behavioral_eval(
     passed = (skill_lift >= min_lift) and (neg_transfer_delta >= -max_neg_transfer)
 
     return {
-        "skill_name": skill_dir.name,
-        "proof_level": "L4:verified (reproducible deterministic grader over live/replay runs)",
-        "model_attribution": {
-            "model_id": model_id,
-            "temperature": temperature,
-            "runs_per_case": runs,
-            "k": min(k, runs),
-            "mode": "live_runner" if runner_cmd else "replay_fixture",
-        },
         "target_metrics": {
             "baseline_pass_rate": round(p_base, 4),
             "with_skill_pass_rate": round(p_with, 4),
@@ -366,3 +343,137 @@ def run_behavioral_eval(
         "passed": passed,
         "cases": case_reports,
     }
+
+
+def _load_cases(epath: Path) -> list[dict[str, Any]]:
+    if not epath.is_file():
+        raise FileNotFoundError(f"Behavioral eval suite not found: {epath}")
+    suite = json.loads(epath.read_text(encoding="utf-8"))
+    if isinstance(suite, list):
+        cases: list[dict[str, Any]] = suite
+    elif isinstance(suite, dict):
+        cases = list(suite.get("cases") or [])
+    else:
+        raise ValueError(f"Invalid evals.json root type: {type(suite).__name__}")
+    if not cases:
+        raise ValueError(f"Behavioral eval suite has no test cases: {epath}")
+    if not any(not bool(c.get("non_target", False)) for c in cases):
+        raise ValueError(f"Behavioral eval suite must contain at least one target case: {epath}")
+    return cases
+
+
+def _load_replay(replay_path: Path) -> dict[str, Any]:
+    if not replay_path.is_file():
+        raise FileNotFoundError(f"Replay fixture not found: {replay_path}")
+    loaded_replay = json.loads(replay_path.read_text(encoding="utf-8"))
+    if not isinstance(loaded_replay, dict):
+        raise ValueError(f"Replay fixture must be a JSON object: {replay_path}")
+    return loaded_replay
+
+
+def run_behavioral_eval(
+    skill_dir: Path,
+    evals_path: Path | None = None,
+    runner_cmd: str | None = None,
+    replay_path: Path | None = None,
+    holdout_path: Path | None = None,
+    holdout_replay_path: Path | None = None,
+    redacted: bool = False,
+    max_generalization_gap: float = 0.15,
+    model_id: str = "unspecified-model",
+    temperature: float = 0.0,
+    runs: int = 1,
+    k: int = 1,
+    min_lift: float = 0.0,
+    max_neg_transfer: float = 0.02,
+) -> dict[str, Any]:
+    """Execute Tier 3 With-Skill vs Baseline behavioral evaluation (with optional holdout & redaction)."""
+    if runs < 1:
+        raise ValueError(f"--runs must be >= 1, got {runs}")
+    if k < 1:
+        raise ValueError(f"--k must be >= 1, got {k}")
+    if k > runs:
+        raise ValueError(f"--k ({k}) must be <= --runs ({runs})")
+    if runner_cmd and (replay_path is not None or holdout_replay_path is not None):
+        raise ValueError("Cannot specify both --runner-cmd and --replay/--holdout-replay simultaneously.")
+    if holdout_replay_path is not None and holdout_path is None:
+        raise ValueError("--holdout-replay requires --holdout to be specified.")
+
+    epath = evals_path or (skill_dir / "evals" / "evals.json")
+    cases = _load_cases(epath)
+
+    replay_data: dict[str, Any] = {}
+    if replay_path is not None:
+        replay_data = _load_replay(replay_path)
+    elif runner_cmd is None:
+        raise ValueError("Must provide either --runner-cmd or --replay for Tier 3 behavioral eval.")
+
+    primary = _evaluate_suite_cases(
+        skill_dir=skill_dir,
+        cases=cases,
+        runner_cmd=runner_cmd,
+        replay_data=replay_data,
+        runs=runs,
+        k=k,
+        min_lift=min_lift,
+        max_neg_transfer=max_neg_transfer,
+        redacted=redacted,
+    )
+
+    result: dict[str, Any] = {
+        "skill_name": skill_dir.name,
+        "proof_level": "L4:verified (reproducible deterministic grader over live/replay runs)",
+        "redacted": redacted,
+        "model_attribution": {
+            "model_id": model_id,
+            "temperature": temperature,
+            "runs_per_case": runs,
+            "k": min(k, runs),
+            "mode": "live_runner" if runner_cmd else "replay_fixture",
+        },
+        "target_metrics": primary["target_metrics"],
+        "negative_transfer": primary["negative_transfer"],
+        "efficiency": primary["efficiency"],
+        "passed": primary["passed"],
+        "cases": primary["cases"],
+    }
+
+    if holdout_path is not None:
+        h_cases = _load_cases(holdout_path)
+        if runner_cmd is None:
+            if holdout_replay_path is None:
+                raise ValueError("Offline replay mode with --holdout requires --holdout-replay.")
+            h_replay = _load_replay(holdout_replay_path)
+        else:
+            h_replay = {}
+
+        holdout_res = _evaluate_suite_cases(
+            skill_dir=skill_dir,
+            cases=h_cases,
+            runner_cmd=runner_cmd,
+            replay_data=h_replay,
+            runs=runs,
+            k=k,
+            min_lift=min_lift,
+            max_neg_transfer=max_neg_transfer,
+            redacted=True if redacted else False,
+        )
+        gen_gap = round(
+            primary["target_metrics"]["with_skill_pass_rate"]
+            - holdout_res["target_metrics"]["with_skill_pass_rate"],
+            4,
+        )
+        overfit_warning = gen_gap > max_generalization_gap
+        result["holdout"] = {
+            "target_metrics": holdout_res["target_metrics"],
+            "negative_transfer": holdout_res["negative_transfer"],
+            "efficiency": holdout_res["efficiency"],
+            "generalization_gap": gen_gap,
+            "max_generalization_gap": max_generalization_gap,
+            "overfit_warning": overfit_warning,
+            "passed": holdout_res["passed"],
+            "cases": holdout_res["cases"],
+        }
+        result["passed"] = bool(primary["passed"] and holdout_res["passed"])
+
+    return result

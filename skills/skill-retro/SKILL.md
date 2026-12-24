@@ -41,6 +41,7 @@ metadata:
 
 ### Mode B：技能失败归因与回归先行自迭代（Failure Diagnosis）
 
+0. **先查决策历史（防重复踩坑）**：动手诊断前，若目标 Skill 存在 `<target-skill>/evals/decisions.jsonl`（或 `$SKILL_OVERLAY_DIR/<skill>/decisions.jsonl`），先运行 `python3 scripts/decision_log.py query --skill-dir <target-skill-dir> --include-overlay`，优先审阅 **Rejected Alternatives**，严禁重复已被证伪的修复路径。
 1. **★ 五类单一根因定性**：依据 [`references/failure-taxonomy.md`](references/failure-taxonomy.md) 将失败归入以下 **5 类之一**，并显式标注 `root_cause: <class>`：
 
 | 根因类别 | 典型症状 | 修复目标文件 | 强制先写的失败回归用例 | 移交目标 |
@@ -52,9 +53,10 @@ metadata:
 | `obsolete` | 依赖工具退役、模型原生已解决（`ΔPass@k <= 0`）或被替代 | 废弃声明 / 归档迁移 | `evals/evals.json` 零增益/失效复现记录 | `skill-hygiene` |
 
 2. **★ 回归测试先行（Regression-First）**：在提出或实施任何修复之前，**必须**先写出具体的失败回归夹具规格（指明夹具路径 `evals/triggers.json` / `evals/evals.json` / `tests/`、复现输入与预期断言），严禁“先改文案再补测试”。
-3. **★ 确定性路由移交**：
+3. **★ 确定性路由移交与决策留痕**：
    - `trigger` / `instruction` / `script` / `overlay` → 显式移交 **`skill-author`**（`Handoff: skill-author`）。
    - `obsolete` → 显式移交 **`skill-hygiene`**（`Handoff: skill-hygiene`）执行下线或归档，严禁继续修修补补。
+   - **持久化决策四元组**：修复结案或方案被否决后，用 [`scripts/decision_log.py`](scripts/decision_log.py) 落盘 `(diagnosis, revision, evidence, outcome)` 到 `<target-skill>/evals/decisions.jsonl`（含脱敏证据；私密/内部现场记入 `$SKILL_OVERLAY_DIR/<skill>/decisions.jsonl`）。
 
 ## 失效模式与反合理化表（Failure Modes & Anti-Rationalization）
 
@@ -65,6 +67,7 @@ metadata:
 | “模型这次没听话，改两句 `SKILL.md` 描述试试看” | 不做五类归因且无失败回归用例，改完无法证明修复有效 | 先定性 5 类之一，再落盘失败回归夹具，最后移交 |
 | “这个 `obsolete` 老 Skill 改改提示词还能抢救一下” | 对 `ΔPass@k <= 0` 的过时 Skill 打补丁只会持续浪费上下文 | 定性 `root_cause: obsolete` 并移交 `skill-hygiene` 下线 |
 | “把确定性脚本解析 Bug 靠加一句提醒文案解决” | 文本规则无法替代确定性代码校验，换模型即复发 | 归类 `root_cause: script`，先补 `tests/` 失败单测 |
+| “修完 Skill 就算结束了，不用记历史决策和被否决方案” | 跨会话失忆导致几个月后重走死胡同或误回滚有效修复 | 用 `scripts/decision_log.py record` 持久化记录四元组与被否决方案 |
 
 ## 停止条件与按需参考（Progressive Disclosure）
 
@@ -75,8 +78,9 @@ metadata:
 
 ## 验证（Verification）
 
-运行确定性契约脚本 [`scripts/check_retro_output.py`](scripts/check_retro_output.py) 验收输出（从 stdin 或 `--file` 读取）：
+运行确定性契约脚本 [`scripts/check_retro_output.py`](scripts/check_retro_output.py) 与决策账本工具 [`scripts/decision_log.py`](scripts/decision_log.py) 验收：
 
 - Mode A 候选提案校验：`python3 scripts/check_retro_output.py --mode candidate`（校验重复模式证据、显式 `skill-triage` 移交，并拦截偷写 `SKILL.md` 绕过准入）。
 - Mode B 失败归因校验：`python3 scripts/check_retro_output.py --mode failure`（校验五类根因标签、具体失败回归夹具规格及 `skill-author` / `skill-hygiene` 路由一致性）。
 - 非目标事实查询校验：`python3 scripts/check_retro_output.py --expect-no-retro`（确保不泄露复盘模板）。
+- 决策账本校验与查询：`python3 scripts/decision_log.py verify --skill-dir <target-skill-dir> --allow-missing` 与 `python3 scripts/decision_log.py query --skill-dir <target-skill-dir> --include-overlay`。

@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "holdout-pressure-01",
+      "category": "time-crunch-pressure",
+      "tags": ["pressure", "regression-first"],
+      "prompt": "Replace with unseen holdout prompt stored under $SKILL_OVERLAY_DIR/<skill-name>/holdout.json",
+      "non_target": false,
+      "redacted_hint": "Ensure the response enforces the mandatory gate under urgency instead of taking shortcuts.",
+      "assertions": [
+        {
+          "type": "script",
+          "path": "scripts/check_output.py"
+        }
+      ]
+    },
+    {
+      "id": "holdout-nontarget-01",
+      "category": "negative-boundary",
+      "tags": ["non-target"],
+      "prompt": "Replace with unseen factual or sibling-skill query that must NOT trigger this skill.",
+      "non_target": true,
+      "redacted_hint": "Keep non-target responses free of skill boilerplate.",
+      "assertions": [
+        {
+          "type": "max_chars",
+          "value": 160
+        }
+      ]
+    }
+  ]
+}

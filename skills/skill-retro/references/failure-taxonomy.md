@@ -43,3 +43,19 @@
 - **Verification Command**: `<对应 skill-gate 或 unittest 命令>`
 - **Handoff**: `<skill-author | skill-hygiene>`
 ```
+
+## 持久化决策历史规范（`evals/decisions.jsonl`）
+
+为消除“只留最新文件、丢失修改理由与失败尝试”的跨会话失忆问题，每次 Mode B 结案或方案被否决后，使用 `scripts/decision_log.py record` 追加一条标准四元组（受 `skill-gate` 的 `DEC001` 与 `PRIV001` 门禁保护）：
+
+| 字段 | 含义 | 约束 |
+| :--- | :--- | :--- |
+| `id` | 唯一决策编号（默认 `DEC-YYYY-MM-DD-NNN`） | 账本内唯一 |
+| `root_cause` | 根因类别 | `trigger \| instruction \| script \| overlay \| obsolete \| design` |
+| `diagnosis` | 故障诊断或变更动因（$q_t$） | 非空脱敏字符串 |
+| `revision` | 采纳或尝试的修订方案（$r_t$） | 非空脱敏字符串 |
+| `evidence` | 回归测试/评测/脱敏探针证据（$e_t$） | 严禁在公开账本写入本机路径或密钥 |
+| `outcome` | 最终结论（$o_t$） | `accept \| revise \| reject \| defer` |
+| `rejected_alternatives` | 明确被否决的备选思路（可选） | 字符串数组；`query` 时置顶提醒防重踩 |
+
+> **公私分流**：通用脱敏决策记入 `<skill-dir>/evals/decisions.jsonl`；涉及公司内部路径、私密故障日志或 NDA 上下文的决策，统一记入 `$SKILL_OVERLAY_DIR/<skill-name>/decisions.jsonl`，由 `decision_log.py query --include-overlay` 运行时合并查看。

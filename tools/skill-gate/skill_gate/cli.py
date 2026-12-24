@@ -297,6 +297,8 @@ def cmd_eval(args: argparse.Namespace) -> int:
         return 2
     evals_path = Path(args.evals).resolve() if args.evals else None
     replay_path = Path(args.replay).resolve() if args.replay else None
+    holdout_path = Path(args.holdout).resolve() if args.holdout else None
+    holdout_replay_path = Path(args.holdout_replay).resolve() if args.holdout_replay else None
 
     try:
         result = run_behavioral_eval(
@@ -304,6 +306,10 @@ def cmd_eval(args: argparse.Namespace) -> int:
             evals_path=evals_path,
             runner_cmd=args.runner_cmd,
             replay_path=replay_path,
+            holdout_path=holdout_path,
+            holdout_replay_path=holdout_replay_path,
+            redacted=bool(args.redacted),
+            max_generalization_gap=args.max_generalization_gap,
             model_id=args.model_id,
             temperature=args.temperature,
             runs=args.runs,
@@ -345,6 +351,39 @@ def cmd_eval(args: argparse.Namespace) -> int:
             f"with_skill={ef['avg_chars_with_skill_pass']} | "
             f"false_efficiency_warning={ef['false_efficiency_warning']}"
         )
+        if result.get("redacted"):
+            print("Redaction: ENABLED (prompts, literal assertions & raw transcripts stripped)")
+            for c in result["cases"]:
+                if c.get("failed_assertion_types"):
+                    hint = f" | hint={c['redacted_hint']}" if c.get("redacted_hint") else ""
+                    print(
+                        f"  [PROBE-FAIL] {c['id']} pass={c['with_skill_pass_rate']:.2%} "
+                        f"failed_types={c['failed_assertion_types']}{hint}"
+                    )
+        if "holdout" in result:
+            ho = result["holdout"]
+            htm = ho["target_metrics"]
+            hnt = ho["negative_transfer"]
+            hst = "PASS" if ho["passed"] else "FAIL"
+            print("-" * 74)
+            print(
+                f"Holdout Suite [{hst}]: baseline={htm['baseline_pass_rate']:.2%} -> "
+                f"with_skill={htm['with_skill_pass_rate']:.2%} | "
+                f"Δ={htm['skill_lift_abs']:+.2%} | neg_transfer={hnt['delta']:+.2%}"
+            )
+            print(
+                f"Generalization Gap: {ho['generalization_gap']:+.2%} "
+                f"(limit={ho['max_generalization_gap']:.2%}) | "
+                f"overfit_warning={ho['overfit_warning']}"
+            )
+            if result.get("redacted"):
+                for c in ho["cases"]:
+                    if c.get("failed_assertion_types"):
+                        hint = f" | hint={c['redacted_hint']}" if c.get("redacted_hint") else ""
+                        print(
+                            f"  [HOLDOUT-FAIL] {c['id']} pass={c['with_skill_pass_rate']:.2%} "
+                            f"failed_types={c['failed_assertion_types']}{hint}"
+                        )
         print("=" * 74)
     return 0 if result["passed"] else 1
 
@@ -438,6 +477,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--evals", default=None, help="Override path to evals.json")
     p_ev.add_argument("--runner-cmd", default=None, help="Shell command invoking agent/LLM harness")
     p_ev.add_argument("--replay", default=None, help="Path to saved replay transcripts JSON (offline CI)")
+    p_ev.add_argument("--holdout", default=None, help="Optional holdout evals JSON (e.g. from $SKILL_OVERLAY_DIR)")
+    p_ev.add_argument("--holdout-replay", default=None, help="Optional replay transcripts JSON for --holdout")
+    p_ev.add_argument(
+        "--redacted",
+        action="store_true",
+        help="Emit redacted probe report (strip prompts, literal assertion patterns & transcripts to prevent overfitting)",
+    )
+    p_ev.add_argument(
+        "--max-generalization-gap",
+        type=float,
+        default=0.15,
+        help="Threshold above which public vs holdout pass-rate drop triggers overfit_warning",
+    )
     p_ev.add_argument("--model-id", default="unspecified-model")
     p_ev.add_argument("--temperature", type=float, default=0.0)
     p_ev.add_argument("--runs", type=int, default=1)
