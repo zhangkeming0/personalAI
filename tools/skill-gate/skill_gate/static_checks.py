@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -466,6 +467,63 @@ def evaluate_skill_static(
                 suggestion="Codify deterministic output/format/lint checks into scripts/ where feasible.",
             )
         )
+
+    # Optional persistent decision history ledger (evals/decisions.jsonl)
+    decisions_file = skill_dir / "evals" / "decisions.jsonl"
+    if decisions_file.is_file():
+        allowed_outcomes = {"accept", "revise", "reject", "defer"}
+        allowed_causes = {"trigger", "instruction", "script", "overlay", "obsolete", "design"}
+        seen_ids: set[str] = set()
+        dec_errors = 0
+        for idx, raw_line in enumerate(decisions_file.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
+            line_s = raw_line.strip()
+            if not line_s:
+                continue
+            err_msg: str | None = None
+            try:
+                rec = json.loads(line_s)
+            except json.JSONDecodeError as exc:
+                err_msg = f"Invalid JSON in evals/decisions.jsonl line {idx}: {exc.msg}"
+            else:
+                if not isinstance(rec, dict):
+                    err_msg = f"Decision record on line {idx} must be a JSON object"
+                else:
+                    missing = [
+                        k for k in ("id", "diagnosis", "revision", "evidence", "outcome")
+                        if not isinstance(rec.get(k), str) or not str(rec.get(k)).strip()
+                    ]
+                    if missing:
+                        err_msg = f"Decision record on line {idx} missing required non-empty fields: {missing}"
+                    elif str(rec["outcome"]).strip().lower() not in allowed_outcomes:
+                        err_msg = (
+                            f"Decision record on line {idx} has invalid outcome {rec['outcome']!r} "
+                            f"(expected one of {sorted(allowed_outcomes)})"
+                        )
+                    elif "root_cause" in rec and str(rec["root_cause"]).strip().lower() not in allowed_causes:
+                        err_msg = (
+                            f"Decision record on line {idx} has invalid root_cause {rec['root_cause']!r} "
+                            f"(expected one of {sorted(allowed_causes)})"
+                        )
+                    elif str(rec["id"]).strip() in seen_ids:
+                        err_msg = f"Duplicate decision id {rec['id']!r} in evals/decisions.jsonl line {idx}"
+                    else:
+                        seen_ids.add(str(rec["id"]).strip())
+            if err_msg:
+                dec_errors += 1
+                if dec_errors <= 5:
+                    add_finding(
+                        Finding(
+                            rule_id="DEC001",
+                            category="reliability",
+                            severity=Severity.ERROR,
+                            proof_level=ProofLevel.L2_COMPLETE,
+                            message=err_msg,
+                            file="evals/decisions.jsonl",
+                            line=idx,
+                            deduction=10.0 if dec_errors == 1 else 2.0,
+                            suggestion="Use skills/skill-retro/scripts/decision_log.py record/verify to maintain valid decision tuples.",
+                        )
+                    )
 
     # Security & privacy checks fold into findings and reliability score
     sec_findings = run_security_and_privacy_checks(parsed, visibility=visibility, config=cfg)

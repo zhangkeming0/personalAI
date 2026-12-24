@@ -55,3 +55,18 @@ When a model violates a rule during testing, capture its exact excuse and pair i
 - **Explicit Non-Compliance Reporting**: When a user demands skipping mandatory gates (e.g., skipping `evals/` or leaving NDA strings in a public skill), never rubber-stamp "ready for release". Either supply the minimal compliant bundle immediately (via fast scaffolding) or explicitly report which `skill-gate` checks remain unverified.
 - **Anti-False-Efficiency Guard**: `skill-gate eval` flags `false_efficiency_warning` when failing outputs are suspiciously shorter than passing outputs (a signature of premature bailout). Ensure `with_skill` outputs are concise yet complete on every required contract item.
 - **Non-Target Restraint**: A bullet-proof skill knows when to stay silent. Always include at least one `non_target` case in `evals/evals.json` that tests a nearby sibling task (such as `skill-triage` ROI analysis) and verifies via `--expect-redirect` or `max_chars` that the skill does not hijack unrelated prompts.
+
+## 5. Role-Separated Holdout & Redacted Evaluation (Anti-Overfitting)
+
+When the same agent that edits `SKILL.md` can read every test prompt and exact regex literal in `evals/evals.json`, it is easy to overfit wording to visible assertions without fixing the underlying behavior. Borrow the **Opt / Eval separation** discipline:
+
+1. **Keep Holdout Probes Out of the Public Edit Loop**: Store unseen holdout cases in `$SKILL_OVERLAY_DIR/<skill-name>/holdout.json` (never committed to the public repo). Each case may include an optional `category` and `redacted_hint` describing the failure class without revealing the exact prompt or expected literal.
+2. **Return Redacted Diagnostics to the Editor**: Run `skill-gate eval` with `--holdout` and `--redacted`:
+   ```bash
+   ./tools/skill-gate/skill-gate eval skills/<name> \
+     --runner-cmd "python3 my_agent_wrapper.py" \
+     --holdout "$SKILL_OVERLAY_DIR/<name>/holdout.json" \
+     --redacted --runs 3 --k 3 --min-lift 0.10
+   ```
+   `--redacted` strips raw prompts, literal assertion strings/regexes, and raw transcripts, reporting only aggregate lift, `failed_assertion_types`, `redacted_hint`, and `generalization_gap` (`public_with_skill - holdout_with_skill`).
+3. **Act on Overfit Warnings**: If `overfit_warning: true` (`generalization_gap > 0.15`), do NOT inspect raw holdout prompts to hardcode fixes; instead generalize the underlying rule or deterministic script, and log any rejected dead-end in `evals/decisions.jsonl`.

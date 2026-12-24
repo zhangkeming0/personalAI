@@ -61,7 +61,7 @@ git config core.hooksPath .githooks
 | 想到一个新点子，判断值不值得做 Skill | `skill-triage` | `skills/skill-triage/scripts/triage_score.py` |
 | 立项通过后正式起草/重构 Skill | `skill-author` | `skills/skill-author/scripts/scaffold_skill.py` |
 | 提交前体检、跨库碰撞检测、路由/行为评测 | `tools/skill-gate` | `tools/skill-gate/skill-gate check-repo / route-eval / eval` |
-| 会话结束沉淀经验，或 Skill 失败后归因修复 | `skill-retro` | `skills/skill-retro/scripts/check_retro_output.py` |
+| 会话结束沉淀经验，或 Skill 失败后归因修复 | `skill-retro` | `skills/skill-retro/scripts/check_retro_output.py` + `decision_log.py` |
 | 定期体检清理僵尸/膨胀/重叠/过时 Skill | `skill-hygiene` | `skills/skill-hygiene/scripts/usage_audit.py` |
 
 ---

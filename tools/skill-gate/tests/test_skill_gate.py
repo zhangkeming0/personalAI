@@ -351,6 +351,116 @@ class TestSkillGate(unittest.TestCase):
             rc_check = cli_main(["check", str(sdir), "--visibility", "public", "--strict"])
             self.assertEqual(rc_check, 1, "check --strict must match the FAIL it prints")
 
+    def test_decisions_jsonl_validation_and_privacy_scan(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sdir = self._make_good_skill(Path(tmp))
+            dec_path = sdir / "evals" / "decisions.jsonl"
+
+            # Valid decision record passes cleanly
+            valid_rec = {
+                "id": "DEC-2026-12-24-001",
+                "ts": "2026-12-24T11:00:00Z",
+                "skill": "demo-skill",
+                "root_cause": "trigger",
+                "diagnosis": "Missed bilingual query",
+                "revision": "Added Chinese trigger term",
+                "evidence": "route-eval F1 0.80 -> 1.00",
+                "outcome": "accept",
+                "rejected_alternatives": ["Broadened positive regex without negative boundary"],
+            }
+            dec_path.write_text(json.dumps(valid_rec) + "\n", encoding="utf-8")
+            rep_ok = evaluate_skill_static(sdir, visibility="public")
+            self.assertNotIn("DEC001", {f.rule_id for f in rep_ok.findings})
+            self.assertNotIn("PRIV001", {f.rule_id for f in rep_ok.findings})
+
+            # Malformed record, invalid outcome, duplicate ID, and local path leak
+            bad_lines = [
+                json.dumps(valid_rec),
+                json.dumps({**valid_rec, "diagnosis": "dup id"}),
+                json.dumps({**valid_rec, "id": "DEC-2026-12-24-002", "outcome": "maybe"}),
+                json.dumps({**valid_rec, "id": "DEC-2026-12-24-003", "evidence": "See /home/alice/secret.log"}),
+                "{not-json",
+            ]
+            dec_path.write_text("\n".join(bad_lines) + "\n", encoding="utf-8")
+            rep_bad = evaluate_skill_static(sdir, visibility="public")
+            bad_ids = {f.rule_id for f in rep_bad.findings}
+            self.assertIn("DEC001", bad_ids)
+            self.assertIn("PRIV001", bad_ids)
+
+    def test_behavioral_holdout_and_redacted_feedback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sdir = self._make_good_skill(root)
+            secret_literal = "TOP_SECRET_MARKER_9942"
+            evals_doc = {
+                "cases": [
+                    {
+                        "id": "pub-1",
+                        "prompt": "Secret public prompt text",
+                        "non_target": False,
+                        "redacted_hint": "Ensure structured conclusion header is present.",
+                        "assertions": [
+                            {"type": "contains", "value": "PASS_OK"},
+                        ],
+                    }
+                ]
+            }
+            (sdir / "evals" / "evals.json").write_text(json.dumps(evals_doc), encoding="utf-8")
+            pub_replay = root / "pub_replay.json"
+            pub_replay.write_text(
+                json.dumps({"pub-1": {"baseline": ["fail"], "with_skill": ["PASS_OK"]}}),
+                encoding="utf-8",
+            )
+
+            holdout_evals = root / "holdout.json"
+            holdout_evals.write_text(
+                json.dumps(
+                    {
+                        "cases": [
+                            {
+                                "id": "ho-1",
+                                "category": "pressure",
+                                "prompt": "Hidden holdout prompt never to leak",
+                                "non_target": False,
+                                "redacted_hint": "Do not skip rollback check under time pressure.",
+                                "assertions": [
+                                    {"type": "contains", "value": secret_literal},
+                                ],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            holdout_replay = root / "holdout_replay.json"
+            holdout_replay.write_text(
+                json.dumps({"ho-1": {"baseline": ["no"], "with_skill": ["still missing"]}}),
+                encoding="utf-8",
+            )
+
+            res = run_behavioral_eval(
+                sdir,
+                replay_path=pub_replay,
+                holdout_path=holdout_evals,
+                holdout_replay_path=holdout_replay,
+                redacted=True,
+                runs=1,
+                k=1,
+                min_lift=0.20,
+            )
+            serialized = json.dumps(res)
+            self.assertTrue(res["redacted"])
+            self.assertNotIn(secret_literal, serialized, "Redacted output must never leak assertion literals")
+            self.assertNotIn("Hidden holdout prompt", serialized)
+            self.assertNotIn("baseline_runs", serialized)
+            self.assertIn("holdout", res)
+            self.assertFalse(res["passed"], "Overall eval must fail when holdout fails min_lift")
+            self.assertTrue(res["holdout"]["overfit_warning"])
+            self.assertAlmostEqual(res["holdout"]["generalization_gap"], 1.0)
+            ho_case = res["holdout"]["cases"][0]
+            self.assertEqual(ho_case["failed_assertion_types"], ["contains"])
+            self.assertEqual(ho_case["redacted_hint"], "Do not skip rollback check under time pressure.")
+
 
 if __name__ == "__main__":
     unittest.main()

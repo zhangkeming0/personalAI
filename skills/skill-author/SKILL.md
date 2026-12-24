@@ -30,7 +30,7 @@ metadata:
 
 ## 7 步核心工作流（标 ★ 项由确定性脚本或门禁验收）
 
-1. **校验上游准入（Triage / Retro Gate）**：核对已有 `skill-triage` 的 GO 结论或 `skill-retro` 的修复工单；若用户尚未评估立项价值，先暂停编写并提示运行 `skill-triage`。
+1. **校验上游准入与历史决策（Triage / Retro / Decision Ledger）**：核对已有 `skill-triage` 的 GO 结论或 `skill-retro` 的修复工单；若为改造已有 Skill，先查阅其 `<target-skill>/evals/decisions.jsonl`（通过 `skill-retro/scripts/decision_log.py query --include-overlay`），严禁重新引入历史上已被 `reject` 的方案；若用户尚未评估立项价值，先暂停编写并提示运行 `skill-triage`。
 2. **★ 初始化标准脚手架**：运行 `python3 scripts/scaffold_skill.py <skill-name> --output-dir <skills-dir> [--category meta-skill-workflow|engineering|reasoning]` 生成标准目录与最小可过检模板；禁止手工漏建 `evals/` 或 `scripts/`。
 3. **触发优先设计（Tier 1 发现层）**：
    - 在 `SKILL.md` frontmatter 编写中英双语 `description`（`<=190` 估算 token），前半段写正向触发场景，后半段用 `Do NOT trigger for...` / `不适用于...` 写清负向边界。
@@ -43,9 +43,9 @@ metadata:
    - 任何写文件脚本必须先检查 `Path.is_symlink()`，并通过 `tempfile.NamedTemporaryFile` + `os.replace()` 原子写入，避免 AST005 告警与符号链接覆盖漏洞。
 6. **★ 私有/NDA 覆盖层解耦**：
    - 公开 Skill 严禁包含本机绝对路径、密钥、内部引擎代号或个人目录；所有私密领域规则通过 `$SKILL_OVERLAY_DIR/<skill-name>/overlay.md` 运行时挂载，不进入公开仓库。
-7. **★ TDD 加固与 Tier 1–3 全量验收**：
-   - 按 Red-Green-Refactor 压力测试（见 [`references/bulletproofing-tdd.md`](references/bulletproofing-tdd.md)）编写 [`evals/evals.json`](evals/evals.json)（含 3 条目标用例 + 1 条 `non_target` 防负迁移用例）与 [`evals/replay.json`](evals/replay.json)。
-   - 交付前必须全部通过 `unittest` 与 `skill-gate` Tier 1/2/3 检查。
+7. **★ TDD 加固、Holdout 脱敏验证与 Tier 1–3 全量验收**：
+   - 按 Red-Green-Refactor 压力测试（见 [`references/bulletproofing-tdd.md`](references/bulletproofing-tdd.md)）编写 [`evals/evals.json`](evals/evals.json)（含 3 条目标用例 + 1 条 `non_target` 防负迁移用例）与 [`evals/replay.json`](evals/replay.json)；关键 Skill 建议在 `$SKILL_OVERLAY_DIR/<skill-name>/holdout.json` 维护保留评测集，并通过 `skill-gate eval --holdout ... --redacted` 做防过拟合校验。
+   - 交付前必须全部通过 `unittest` 与 `skill-gate` Tier 1/2/3 检查，并在修改/否决重要方案后将决策四元组记录到 `<target-skill>/evals/decisions.jsonl`。
 
 ## 交付摘要契约（`--check-draft` 校验基准）
 

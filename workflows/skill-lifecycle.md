@@ -89,7 +89,8 @@ flowchart TD
 ### Stage 4：复盘自愈（`skill-retro`）与定期治理（`skill-hygiene`）
 - **日常触发（`skill-retro`）**：
   - 成功完成复杂任务后，若对话里反复纠正了同一类偏好/步骤 → 产出候选提案交给 `skill-triage`；
-  - 某个 Skill 触发不准或输出不合格 → 按 `trigger / instruction / script / overlay / obsolete` 5 类归因，**先补会失败的 eval/test 用例，再转 `skill-author` 修复**。
+  - 某个 Skill 触发不准或输出不合格 → 先用 `python3 skills/skill-retro/scripts/decision_log.py query --skill-dir skills/<name> --include-overlay` 查阅历史被否决方案避免重踩坑，再按 `trigger / instruction / script / overlay / obsolete` 5 类归因，**先补会失败的 eval/test 用例，再转 `skill-author` 修复**；结案或否决备选方案后用 `decision_log.py record` 持久化记录四元组 `(diagnosis, revision, evidence, outcome)` 到 `evals/decisions.jsonl`（私密现场记入 `$SKILL_OVERLAY_DIR/<name>/decisions.jsonl`）。
+  - **防过拟合保留评测（Opt/Eval 角色隔离）**：高价值 Skill 可将未公开的保留探针放在 `$SKILL_OVERLAY_DIR/<name>/holdout.json`，运行 `./tools/skill-gate/skill-gate eval skills/<name> --holdout "$SKILL_OVERLAY_DIR/<name>/holdout.json" --redacted ...`，只向修改侧返回脱敏故障类型与 `generalization_gap`，防止对着可见断言“背题”。
 - **周期触发（`skill-hygiene`，建议每月一次或每新增 5 个 Skill）**：
   ```bash
   # 生成全库体检 JSON + 联合本机使用遥测输出四象限清理报告
